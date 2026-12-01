@@ -1,39 +1,39 @@
 /* ==========================================================================
-   Fluid Motion & Choreography — Apple Spring Physics, Hero Staggered Reveal,
-   Modal Blur-Scale, Dynamic Island Morphing & Reduced-Motion Respect
+   Fluid Motion & Choreography — Spring Physics, Staggered Reveals,
+   Dynamic Island Morphing, Magnetic Micro-Interactions & Reduced-Motion Safety
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
    1. Ambient Mesh Slow Organic Drift
    -------------------------------------------------------------------------- */
 .ambient-orb-a {
-  animation: orbDriftA 28s ease-in-out infinite alternate;
+  animation: orbDriftA 30s ease-in-out infinite alternate;
 }
 
 .ambient-orb-b {
-  animation: orbDriftB 34s ease-in-out infinite alternate;
+  animation: orbDriftB 36s ease-in-out infinite alternate;
 }
 
 .ambient-orb-c {
-  animation: orbDriftC 30s ease-in-out infinite alternate;
+  animation: orbDriftC 32s ease-in-out infinite alternate;
 }
 
 @keyframes orbDriftA {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(6%, 4%, 0) scale(1.06); }
-  100% { transform: translate3d(2%, 9%, 0) scale(0.97); }
+  50% { transform: translate3d(5%, 4%, 0) scale(1.05); }
+  100% { transform: translate3d(2%, 8%, 0) scale(0.97); }
 }
 
 @keyframes orbDriftB {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-7%, 6%, 0) scale(1.08); }
+  50% { transform: translate3d(-6%, 5%, 0) scale(1.07); }
   100% { transform: translate3d(-3%, -5%, 0) scale(0.96); }
 }
 
 @keyframes orbDriftC {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(5%, -7%, 0) scale(1.05); }
-  100% { transform: translate3d(-6%, -3%, 0) scale(1.02); }
+  50% { transform: translate3d(4%, -6%, 0) scale(1.05); }
+  100% { transform: translate3d(-5%, -2%, 0) scale(1.02); }
 }
 
 /* --------------------------------------------------------------------------
@@ -86,23 +86,24 @@
    -------------------------------------------------------------------------- */
 .dynamic-island {
   transition:
-    padding 380ms var(--ease-apple),
-    background-color 360ms var(--ease-apple),
-    border-color 360ms var(--ease-apple),
-    box-shadow 420ms var(--ease-apple),
-    transform 420ms var(--ease-spring);
+    padding 420ms var(--ease-apple),
+    background-color 380ms var(--ease-apple),
+    border-color 380ms var(--ease-apple),
+    box-shadow 440ms var(--ease-apple),
+    color 320ms var(--ease-apple),
+    transform 440ms var(--ease-spring);
 }
 
 .dynamic-island.is-morphing {
-  animation: islandMorphBounce 440ms var(--ease-spring);
+  animation: islandMorphBounce 460ms var(--ease-spring);
 }
 
 @keyframes islandMorphBounce {
   0% {
     transform: translateX(-50%) scale(0.94);
   }
-  55% {
-    transform: translateX(-50%) scale(1.035);
+  52% {
+    transform: translateX(-50%) scale(1.032);
   }
   100% {
     transform: translateX(-50%) scale(1);
@@ -139,7 +140,7 @@
   transition:
     opacity 320ms var(--ease-apple),
     filter 320ms var(--ease-apple),
-    transform 380ms var(--ease-spring);
+    transform 400ms var(--ease-spring);
   will-change: transform, opacity, filter;
 }
 
@@ -150,7 +151,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   5. Smooth Scroll-Reveal & Staggered Bento Children
+   5. Smooth Scroll-Reveal & Staggered Bento + Team Children
    -------------------------------------------------------------------------- */
 .reveal {
   opacity: 0;
@@ -168,32 +169,41 @@
   transform: translateY(0);
 }
 
-.reveal .sensor-bento {
+.reveal .sensor-bento,
+.reveal .team-card {
   opacity: 0;
   transform: translateY(18px);
   transition:
     opacity 620ms var(--ease-apple),
-    transform 620ms var(--ease-apple),
-    box-shadow 320ms var(--ease-apple),
+    transform 420ms var(--ease-apple),
+    box-shadow 360ms var(--ease-apple),
     background-color 280ms ease;
 }
 
-.reveal.is-visible .sensor-bento {
+.reveal.is-visible .sensor-bento,
+.reveal.is-visible .team-card {
   opacity: 1;
   transform: translateY(0);
 }
 
-.reveal.is-visible .sensor-bento:nth-child(1) { transition-delay: 40ms; }
-.reveal.is-visible .sensor-bento:nth-child(2) { transition-delay: 120ms; }
-.reveal.is-visible .sensor-bento:nth-child(3) { transition-delay: 200ms; }
+.reveal.is-visible .sensor-bento:nth-child(1),
+.reveal.is-visible .team-card:nth-child(1) { transition-delay: 40ms; }
+.reveal.is-visible .sensor-bento:nth-child(2),
+.reveal.is-visible .team-card:nth-child(2) { transition-delay: 100ms; }
+.reveal.is-visible .sensor-bento:nth-child(3),
+.reveal.is-visible .team-card:nth-child(3) { transition-delay: 160ms; }
+.reveal.is-visible .team-card:nth-child(4) { transition-delay: 220ms; }
+.reveal.is-visible .team-card:nth-child(5) { transition-delay: 280ms; }
+.reveal.is-visible .team-card:nth-child(6) { transition-delay: 340ms; }
 
-/* Once revealed, hover lifts cleanly without waiting for entrance delay */
-.reveal.is-visible .sensor-bento.reveal-settled {
+/* Once revealed, hover lifts cleanly without entrance delay */
+.reveal.is-visible .sensor-bento.reveal-settled,
+.reveal.is-visible .team-card.reveal-settled {
   transition-delay: 0ms;
 }
 
 .sensor-bento:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
 }
 
 .sensor-bento.disabled-card {
@@ -202,17 +212,26 @@
 }
 
 /* --------------------------------------------------------------------------
-   6. Smooth Telemetry Interpolation, Progress Bars & Micro-Interactions
+   6. Smooth Telemetry Interpolation, Progress Bars & Spring Micro-Interactions
    -------------------------------------------------------------------------- */
 .linear-meter-fill {
   transition:
-    width 420ms var(--ease-apple),
-    background-color 300ms ease,
-    box-shadow 300ms ease;
+    width 440ms var(--ease-apple),
+    background-color 320ms ease,
+    box-shadow 320ms ease;
+}
+
+.sensor-big-num.is-ticking {
+  animation: numSoftTick 240ms var(--ease-apple);
+}
+
+@keyframes numSoftTick {
+  0% { opacity: 0.78; transform: translateY(1px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
 .hub-panel.active {
-  animation: hubPanelEnter 360ms var(--ease-apple);
+  animation: hubPanelEnter 380ms var(--ease-apple);
 }
 
 @keyframes hubPanelEnter {
@@ -236,9 +255,9 @@
   animation: hubPanelEnter 320ms var(--ease-apple);
 }
 
-/* Tactile Spring Micro-Bounce on Switches & Interactive Buttons */
+/* Tactile Spring Micro-Interactions on Switches & Pill Buttons */
 .ios-switch-track::before {
-  transition: transform 280ms var(--ease-spring);
+  transition: transform 300ms var(--ease-spring);
 }
 
 .btn-pill,
@@ -246,17 +265,17 @@
 .stage-ctrl-btn,
 .btn-theme-icon {
   transition:
-    background-color 200ms ease,
-    color 200ms ease,
-    border-color 200ms ease,
-    box-shadow 240ms var(--ease-apple),
-    transform 240ms var(--ease-spring),
+    background-color 220ms var(--ease-apple),
+    color 220ms var(--ease-apple),
+    border-color 220ms var(--ease-apple),
+    box-shadow 280ms var(--ease-apple),
+    transform 320ms var(--ease-apple),
     opacity 200ms ease;
 }
 
 .btn-pill:hover,
 .btn-nav-connect:hover {
-  transform: translateY(-1px);
+  transform: translate3d(var(--mag-x, 0px), calc(var(--mag-y, 0px) - 1.5px), 0);
 }
 
 .btn-pill:active,
@@ -279,7 +298,7 @@
   }
   50% {
     opacity: 0.72;
-    transform: scale(0.92);
+    transform: scale(0.90);
   }
 }
 
@@ -301,14 +320,16 @@
   .hub-panel.active,
   .sim-bento.visible,
   .macos-alert.visible,
-  .nav-conn-indicator .status-dot {
+  .nav-conn-indicator .status-dot,
+  .sensor-big-num.is-ticking {
     animation: none !important;
   }
 
   .hero-choreo,
   .hero-stage.hero-choreo,
   .reveal,
-  .reveal .sensor-bento {
+  .reveal .sensor-bento,
+  .reveal .team-card {
     opacity: 1 !important;
     filter: none !important;
     transform: none !important;
@@ -324,6 +345,7 @@
   .dynamic-island,
   .linear-meter-fill,
   .seg-indicator,
+  .nav-active-pill,
   .ios-switch-track::before {
     transition: none !important;
   }

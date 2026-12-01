@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Liquid Glass Material System — Inspired by Apple Liquid Glass / visionOS
-   Layered Translucent Glass, Ambient Mesh Refraction, Specular Rim Lighting
-   & Interactive Cursor-Following Sheen (Calibrated for Dark & Light Themes)
+   Liquid Glass Material System — Carbon Obsidian & Warm Ceramic Refraction
+   Layered Translucent Glass, Subtle Multi-Color Ambient Mesh, Specular Rims
+   & Interactive Cursor-Following Sheen (Dark & Light Calibrated)
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -20,65 +20,64 @@
 .ambient-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(110px);
-  opacity: 0.9;
+  filter: blur(120px);
+  opacity: 0.92;
   will-change: transform, background-color, opacity;
   transition: background-color 900ms var(--ease-apple), opacity 700ms ease;
 }
 
 .ambient-orb-a {
-  width: min(62vw, 760px);
-  height: min(62vw, 760px);
-  top: -18%;
-  left: -8%;
+  width: min(58vw, 720px);
+  height: min(58vw, 720px);
+  top: -16%;
+  left: -6%;
   background: var(--ambient-orb-1);
 }
 
 .ambient-orb-b {
-  width: min(54vw, 660px);
-  height: min(54vw, 660px);
-  top: 22%;
-  right: -12%;
+  width: min(52vw, 640px);
+  height: min(52vw, 640px);
+  top: 24%;
+  right: -10%;
   background: var(--ambient-orb-2);
 }
 
 .ambient-orb-c {
-  width: min(56vw, 680px);
-  height: min(56vw, 680px);
-  bottom: -24%;
-  left: 26%;
+  width: min(54vw, 660px);
+  height: min(54vw, 660px);
+  bottom: -22%;
+  left: 24%;
   background: var(--ambient-orb-3);
 }
 
-/* Subtle state-reactive refraction tints (calm & editorial, never neon) */
+/* State-reactive subtle ambient tints (always low opacity 8%-16%, never neon) */
 body.mood-warn .ambient-orb-a {
-  background: rgba(255, 159, 10, 0.24);
+  background: rgba(245, 158, 11, 0.16);
 }
 body.mood-danger .ambient-orb-a {
-  background: rgba(255, 69, 58, 0.24);
+  background: rgba(244, 63, 94, 0.16);
 }
 body.mood-danger .ambient-orb-c {
-  background: rgba(14, 165, 233, 0.22);
+  background: rgba(14, 165, 233, 0.13);
 }
 body.mood-dark .ambient-orb-a {
-  background: rgba(94, 92, 230, 0.28);
+  background: rgba(245, 158, 11, 0.15);
 }
 body.mood-dark .ambient-orb-b {
-  background: rgba(56, 72, 168, 0.26);
+  background: rgba(139, 92, 246, 0.14);
 }
-body.mood-safe .ambient-orb-c {
-  background: rgba(48, 209, 88, 0.16);
+body.mood-safe .ambient-orb-b {
+  background: rgba(16, 185, 129, 0.14);
 }
 
-[data-theme="light"] body.mood-warn .ambient-orb-a,
-body[data-theme="light"].mood-warn .ambient-orb-a {
-  background: rgba(255, 149, 0, 0.16);
+[data-theme="light"] body.mood-warn .ambient-orb-a {
+  background: rgba(245, 158, 11, 0.14);
 }
 [data-theme="light"] body.mood-danger .ambient-orb-a {
-  background: rgba(255, 59, 48, 0.15);
+  background: rgba(244, 63, 94, 0.13);
 }
-[data-theme="light"] body.mood-dark .ambient-orb-a {
-  background: rgba(88, 86, 214, 0.18);
+[data-theme="light"] body.mood-dark .ambient-orb-b {
+  background: rgba(139, 92, 246, 0.13);
 }
 
 /* Keep content cleanly above ambient canvas */
@@ -97,24 +96,26 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
 .bento-card,
 .sim-bento,
 .macos-segmented,
-.conn-option-card {
+.conn-option-card,
+.team-card {
   position: relative;
   background: var(--glass-surface);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
   border: 1px solid transparent;
   box-shadow: var(--glass-rim-shadow), var(--shadow-glass-card);
   isolation: isolate;
 }
 
-/* Ultra-fine diagonal specular gradient border rim (visionOS curved-glass edge) */
+/* Ultra-fine diagonal specular gradient border rim */
 .glass-surface::before,
 .sensor-bento::before,
 .bento-card::before,
 .sim-bento::before,
 .macos-segmented::before,
 .modal-sheet::before,
-.conn-option-card::before {
+.conn-option-card::before,
+.team-card::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -127,6 +128,39 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
   mask-composite: exclude;
   pointer-events: none;
   z-index: 2;
+  transition: opacity 320ms var(--ease-apple);
+}
+
+/* Per-sensor semantic glass sheen tint */
+.sensor-bento[data-sensor="ultrasonic"] {
+  --glass-sheen-accent: var(--sem-sky-soft);
+}
+.sensor-bento[data-sensor="water"] {
+  --glass-sheen-accent: var(--sem-coral-soft);
+}
+.sensor-bento[data-sensor="light"] {
+  --glass-sheen-accent: var(--sem-amber-soft);
+}
+.bento-card[data-accent="violet"] {
+  --glass-sheen-accent: var(--sem-violet-soft);
+}
+.team-card[data-accent="violet"] {
+  --glass-sheen-accent: var(--sem-violet-soft);
+}
+.team-card[data-accent="sky"] {
+  --glass-sheen-accent: var(--sem-sky-soft);
+}
+.team-card[data-accent="amber"] {
+  --glass-sheen-accent: var(--sem-amber-soft);
+}
+.team-card[data-accent="coral"] {
+  --glass-sheen-accent: var(--sem-coral-soft);
+}
+.team-card[data-accent="emerald"] {
+  --glass-sheen-accent: var(--sem-emerald-soft);
+}
+.team-card[data-accent="teal"] {
+  --glass-sheen-accent: var(--sem-teal-soft);
 }
 
 /* --------------------------------------------------------------------------
@@ -136,17 +170,18 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
 .bento-card::after,
 .sim-bento::after,
 .modal-sheet::after,
-.conn-option-card::after {
+.conn-option-card::after,
+.team-card::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background:
     radial-gradient(
-      380px circle at var(--mx, 50%) var(--my, 0%),
+      360px circle at var(--mx, 50%) var(--my, 0%),
       var(--glass-sheen-color) 0%,
-      var(--glass-sheen-accent) 34%,
-      transparent 68%
+      var(--glass-sheen-accent) 36%,
+      transparent 70%
     );
   opacity: 0;
   pointer-events: none;
@@ -158,8 +193,20 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
 .bento-card:hover::after,
 .sim-bento:hover::after,
 .modal-sheet:hover::after,
-.conn-option-card:hover::after {
+.conn-option-card:hover::after,
+.team-card:hover::after {
   opacity: 1;
+}
+
+/* Semantic subtle hover elevation glow per sensor card */
+.sensor-bento[data-sensor="ultrasonic"]:hover {
+  box-shadow: var(--glass-rim-shadow), var(--shadow-glass-card), 0 0 0 1px var(--sem-sky-border), 0 18px 36px -16px var(--sem-sky-glow);
+}
+.sensor-bento[data-sensor="water"]:hover {
+  box-shadow: var(--glass-rim-shadow), var(--shadow-glass-card), 0 0 0 1px var(--sem-coral-border), 0 18px 36px -16px var(--sem-coral-glow);
+}
+.sensor-bento[data-sensor="light"]:hover {
+  box-shadow: var(--glass-rim-shadow), var(--shadow-glass-card), 0 0 0 1px var(--sem-amber-border), 0 18px 36px -16px var(--sem-amber-glow);
 }
 
 /* Ensure direct children render crisply above sheen overlay */
@@ -167,21 +214,22 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
 .bento-card > *,
 .sim-bento > *,
 .modal-sheet > *,
-.conn-option-card > * {
+.conn-option-card > *,
+.team-card > * {
   position: relative;
   z-index: 3;
 }
 
 /* --------------------------------------------------------------------------
-   Liquid Glass Navbar & Mobile Sheet
+   Liquid Glass Navbar, Sliding Nav Pill & Mobile Sheet
    -------------------------------------------------------------------------- */
 .apple-nav {
   background: var(--bg-nav);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
   border-bottom: 1px solid var(--border-nav);
   box-shadow:
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
     0 1px 0 0 rgba(0, 0, 0, 0.04);
   transition: background-color 280ms var(--ease-apple), box-shadow 280ms var(--ease-apple), border-color 280ms ease;
 }
@@ -189,14 +237,53 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
 .apple-nav.is-scrolled {
   background: var(--bg-nav-scrolled);
   box-shadow:
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.10),
-    0 10px 30px -10px rgba(0, 0, 0, 0.24);
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.08),
+    0 10px 30px -10px rgba(0, 0, 0, 0.28);
 }
 
 [data-theme="light"] .apple-nav.is-scrolled {
   box-shadow:
     inset 0 -1px 0 0 rgba(255, 255, 255, 0.90),
-    0 10px 28px -12px rgba(15, 23, 42, 0.12);
+    0 10px 28px -12px rgba(20, 20, 22, 0.10);
+}
+
+/* Sliding Active Pill Indicator in Navbar */
+.nav-links {
+  position: relative;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-grouped);
+  border: 1px solid var(--border-bento);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="light"] .nav-links {
+  background: rgba(20, 20, 22, 0.035);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.nav-active-pill {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: calc(100% - 8px);
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  will-change: transform, width, opacity;
+  transition:
+    transform 420ms var(--ease-apple),
+    width 420ms var(--ease-apple),
+    opacity 240ms ease;
+}
+
+[data-theme="light"] .nav-active-pill {
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(20, 20, 22, 0.08), 0 1px 2px rgba(20, 20, 22, 0.04);
 }
 
 .mobile-nav-sheet {
@@ -204,104 +291,155 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
   backdrop-filter: blur(32px) saturate(195%);
   -webkit-backdrop-filter: blur(32px) saturate(195%);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.12),
     0 20px 48px rgba(0, 0, 0, 0.28);
 }
 
 /* --------------------------------------------------------------------------
-   3D Hero Stage Bezel, Dynamic Island & VisionOS Floating Capsules
+   3D Hero Stage Bezel, Dynamic Island & Floating Studio Capsules
    -------------------------------------------------------------------------- */
 .hero-stage {
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
-    0 28px 72px -18px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.04),
+    0 28px 72px -18px rgba(0, 0, 0, 0.52);
 }
 
 [data-theme="light"] .hero-stage {
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
-    0 28px 68px -20px rgba(15, 23, 42, 0.28),
-    0 0 0 1px rgba(15, 23, 42, 0.08);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 0 rgba(20, 20, 22, 0.05),
+    0 26px 64px -22px rgba(20, 20, 22, 0.14),
+    0 2px 8px rgba(20, 20, 22, 0.04);
+}
+
+[data-theme="light"] .hero-stage.stage-night {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    0 28px 72px -18px rgba(9, 9, 11, 0.42);
 }
 
 .dynamic-island {
   background: var(--bg-island);
   backdrop-filter: blur(28px) saturate(190%);
   -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  border: 1px solid var(--bg-island-border);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
-    0 14px 36px rgba(0, 0, 0, 0.34);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    0 12px 32px rgba(0, 0, 0, 0.26);
+}
+
+[data-theme="light"] .dynamic-island {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
+    0 10px 26px -6px rgba(20, 20, 22, 0.12);
+}
+
+/* When LDR triggers Night Mode on the 3D stage, keep HUD sleek dark translucent in both themes */
+.hero-stage.stage-night .dynamic-island {
+  background: rgba(14, 14, 18, 0.84);
+  border-color: rgba(245, 158, 11, 0.36);
+  color: #FAFAFA;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
+    0 14px 36px rgba(0, 0, 0, 0.44),
+    0 0 32px -6px rgba(245, 158, 11, 0.32);
+}
+.hero-stage.stage-night .island-meta {
+  color: rgba(250, 250, 250, 0.72);
+}
+.hero-stage.stage-night .island-sep {
+  background: rgba(255, 255, 255, 0.20);
 }
 
 .dynamic-island.state-safe {
-  border-color: rgba(48, 209, 88, 0.30);
+  border-color: var(--sem-emerald-border);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 0 rgba(48, 209, 88, 0.14),
-    0 14px 36px rgba(0, 0, 0, 0.34),
-    0 0 28px -6px rgba(48, 209, 88, 0.28);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
+    0 14px 34px rgba(0, 0, 0, 0.22),
+    0 0 28px -8px var(--sem-emerald-glow);
 }
 
 .dynamic-island.state-warn {
-  border-color: rgba(255, 159, 10, 0.38);
+  border-color: var(--sem-amber-border);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 0 rgba(255, 159, 10, 0.16),
-    0 14px 36px rgba(0, 0, 0, 0.36),
-    0 0 30px -6px rgba(255, 159, 10, 0.34);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
+    0 14px 34px rgba(0, 0, 0, 0.24),
+    0 0 30px -8px var(--sem-amber-glow);
 }
 
 .dynamic-island.state-danger {
-  border-color: rgba(255, 69, 58, 0.44);
+  border-color: var(--sem-coral-border);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 0 rgba(255, 69, 58, 0.18),
-    0 14px 36px rgba(0, 0, 0, 0.40),
-    0 0 34px -6px rgba(255, 69, 58, 0.42);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
+    0 14px 34px rgba(0, 0, 0, 0.28),
+    0 0 34px -8px var(--sem-coral-glow);
 }
 
 .dynamic-island.state-dark {
-  border-color: rgba(158, 156, 255, 0.38);
+  border-color: var(--sem-amber-border);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 0 rgba(158, 156, 255, 0.18),
-    0 14px 36px rgba(0, 0, 0, 0.40),
-    0 0 32px -6px rgba(158, 156, 255, 0.36);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
+    0 14px 36px rgba(0, 0, 0, 0.36),
+    0 0 32px -6px var(--sem-amber-glow);
 }
 
-/* Stage bottom floating controls — calibrated for the dark studio showcase */
+/* Stage bottom floating controls — seamlessly adapt to Dark Studio, Light Studio, & LDR Night */
 .glass-capsule,
 .stage-ctrl-group {
-  background: rgba(20, 23, 31, 0.62);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--bg-stage-ctrl);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid var(--bg-stage-ctrl-border);
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
-    0 12px 28px rgba(0, 0, 0, 0.34);
-  color: #F5F5F7;
+    0 10px 26px rgba(0, 0, 0, 0.16);
+  color: var(--text-stage-ctrl);
+  transition: background-color 420ms var(--ease-apple), border-color 420ms ease, color 320ms ease;
+}
+
+[data-theme="light"] .glass-capsule,
+[data-theme="light"] .stage-ctrl-group {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
+    0 8px 22px -6px rgba(20, 20, 22, 0.10);
 }
 
 .stage-hint-text {
-  color: rgba(245, 245, 247, 0.62);
+  color: var(--text-stage-hint);
 }
 
 .stage-ctrl-btn {
-  color: rgba(245, 245, 247, 0.90);
+  color: var(--text-stage-ctrl);
 }
 
 .stage-ctrl-btn:hover {
+  background: rgba(128, 128, 138, 0.16);
+}
+
+/* LDR Night Mode overrides inside Light Mode stage so bottom controls glow cleanly */
+.hero-stage.stage-night .glass-capsule,
+.hero-stage.stage-night .stage-ctrl-group {
+  background: rgba(18, 18, 22, 0.72);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #FAFAFA;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    0 12px 28px rgba(0, 0, 0, 0.40);
+}
+.hero-stage.stage-night .stage-hint-text {
+  color: rgba(250, 250, 250, 0.60);
+}
+.hero-stage.stage-night .stage-ctrl-btn {
+  color: rgba(250, 250, 250, 0.90);
+}
+.hero-stage.stage-night .stage-ctrl-btn:hover {
   background: rgba(255, 255, 255, 0.12);
   color: #FFFFFF;
 }
 
 /* --------------------------------------------------------------------------
-   Liquid Glass Modal Sheet (Hubungkan Perangkat)
+   Liquid Glass Modal Sheets (Connection Modal & Team Profile Detail Modal)
    -------------------------------------------------------------------------- */
 .modal-backdrop {
   backdrop-filter: blur(18px) saturate(150%);
@@ -311,8 +449,8 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
 .modal-sheet {
   position: relative;
   background: var(--glass-surface-strong);
-  backdrop-filter: blur(34px) saturate(200%);
-  -webkit-backdrop-filter: blur(34px) saturate(200%);
+  backdrop-filter: blur(34px) saturate(195%);
+  -webkit-backdrop-filter: blur(34px) saturate(195%);
   border: 1px solid transparent;
   box-shadow: var(--glass-rim-strong), var(--shadow-modal);
   isolation: isolate;
@@ -337,7 +475,7 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
   background: var(--bg-grouped);
   border: 1px solid var(--border-bento);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
     0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
@@ -351,8 +489,8 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
 [data-theme="light"] .activity-table-wrap,
 [data-theme="light"] .sub-segmented {
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
-    0 2px 8px rgba(15, 23, 42, 0.04);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.88),
+    0 2px 8px rgba(20, 20, 22, 0.035);
 }
 
 /* Liquid Glass Pill Badges & Actuator Chips */
@@ -383,7 +521,7 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
   box-shadow: var(--shadow-segment);
   pointer-events: none;
   z-index: 1;
-  transition: transform 340ms var(--ease-apple), width 340ms var(--ease-apple), opacity 200ms ease;
+  transition: transform 380ms var(--ease-apple), width 380ms var(--ease-apple), opacity 200ms ease;
 }
 
 .seg-btn {
@@ -402,5 +540,5 @@ body[data-theme="light"].mood-warn .ambient-orb-a {
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   border-top: 1px solid var(--border-nav);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
 }

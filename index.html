@@ -6,12 +6,12 @@
   <title>Smart Blind Stick — Kelompok 3 PTI Universitas Lampung</title>
   <link rel="icon" type="image/svg+xml" href="./assets/logo-brand.svg" />
 
-  <!-- Clean Sans Typography (Fallback Inter for non-Apple OS + JetBrains Mono for raw telemetry stream only) -->
+  <!-- Clean Sans Typography + JetBrains Mono khusus data mentah & topik MQTT -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-  <!-- Modular Apple Liquid Glass Design System Stylesheets -->
+  <!-- Modular Liquid Glass Stylesheets (Carbon Dark & Warm Ceramic Light) -->
   <link rel="stylesheet" href="./css/tokens.css" />
   <link rel="stylesheet" href="./css/layout.css" />
   <link rel="stylesheet" href="./css/components.css" />
@@ -21,7 +21,7 @@
   <!-- MQTT.js Browser Client CDN -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
-  <!-- Static ES Module Import Map for Three.js + OrbitControls + RoomEnvironment (GitHub Pages Ready) -->
+  <!-- Static ES Module Import Map for Three.js + OrbitControls + RoomEnvironment -->
   <script type="importmap">
     {
       "imports": {
@@ -34,7 +34,7 @@
 <body class="mood-idle">
 
   <!-- ======================================================================
-       Living Ambient Mesh Aura Layer (Refraction Source for Liquid Glass)
+       Subtle Multi-Color Ambient Mesh Layer (Refraction Source for Glass)
        ====================================================================== -->
   <div class="ambient-backdrop" aria-hidden="true">
     <span class="ambient-orb ambient-orb-a"></span>
@@ -43,18 +43,18 @@
   </div>
 
   <!-- ======================================================================
-       Ultra-Clean Sticky Liquid Glass Navbar with Dual Logo Lockup
+       Sticky Liquid Glass Navbar (Dual Logo + 6 Menu + Sliding Pill)
        ====================================================================== -->
   <header id="appleNav" class="apple-nav">
     <div class="apple-nav-inner">
-      <a href="#ikhtisar" class="nav-brand-lockup" data-scroll-target="ikhtisar" aria-label="Smart Blind Stick — Universitas Lampung">
+      <a href="#beranda" class="nav-brand-lockup" data-scroll-target="beranda" data-nav-key="beranda" aria-label="Smart Blind Stick — Universitas Lampung">
         <span class="nav-logos">
           <img
             src="./assets/logo-unila.png"
             alt="Logo Universitas Lampung"
             class="brand-logo-unila"
-            width="27"
-            height="27"
+            width="26"
+            height="26"
             onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='none';"
           />
           <span class="brand-logo-divider" aria-hidden="true"></span>
@@ -62,30 +62,32 @@
             src="./assets/logo-brand.svg"
             alt="Logo Smart Blind Stick"
             class="brand-logo-mark"
-            width="27"
-            height="27"
+            width="26"
+            height="26"
           />
         </span>
         <span id="navWordmarkText" class="nav-wordmark-text">Smart Blind Stick</span>
       </a>
 
-      <nav class="nav-links" aria-label="Navigasi Utama">
-        <a href="#ikhtisar" class="nav-link" data-scroll-target="ikhtisar">Ikhtisar</a>
-        <a href="#live-monitor" class="nav-link" data-scroll-target="live-monitor">Live Monitor</a>
-        <a href="#detail-hub" class="nav-link" data-scroll-target="detail-hub" data-open-hub="telemetry">Telemetri</a>
-        <a href="#detail-hub" class="nav-link" data-scroll-target="detail-hub" data-open-hub="notifications">Notifikasi</a>
-        <a href="#detail-hub" class="nav-link" data-scroll-target="detail-hub" data-open-hub="control">Pengaturan</a>
+      <nav id="mainNavLinks" class="nav-links" aria-label="Navigasi Utama">
+        <span class="nav-active-pill" aria-hidden="true"></span>
+        <a href="#beranda" class="nav-link active" data-nav-key="beranda" data-scroll-target="beranda">Beranda</a>
+        <a href="#pantau" class="nav-link" data-nav-key="pantau" data-scroll-target="pantau">Pantau</a>
+        <a href="#detail-hub" class="nav-link" data-nav-key="grafik" data-scroll-target="detail-hub" data-open-hub="telemetry">Grafik</a>
+        <a href="#detail-hub" class="nav-link" data-nav-key="notifikasi" data-scroll-target="detail-hub" data-open-hub="notifications">Notifikasi</a>
+        <a href="#detail-hub" class="nav-link" data-nav-key="pengaturan" data-scroll-target="detail-hub" data-open-hub="control">Pengaturan</a>
+        <a href="#tim-kami" class="nav-link" data-nav-key="tim-kami" data-scroll-target="tim-kami">Tim Kami</a>
       </nav>
 
       <div class="nav-actions">
         <span id="connBadge" class="nav-conn-indicator" role="status" aria-live="polite">
           <span class="status-dot"></span>
-          <span id="connBadgeText" class="conn-indicator-text">Offline</span>
+          <span id="connBadgeText" class="conn-indicator-text">Belum Tersambung</span>
         </span>
 
-        <button type="button" id="btnOpenConnModal" class="btn-nav-connect">Hubungkan</button>
+        <button type="button" id="btnOpenConnModal" class="btn-nav-connect">Sambungkan</button>
 
-        <button type="button" id="btnThemeToggle" class="btn-theme-icon" aria-label="Ganti Tema Gelap atau Terang" title="Beralih ke Clean Light Frosted Glass">
+        <button type="button" id="btnThemeToggle" class="btn-theme-icon" aria-label="Ganti Tema Gelap atau Terang" title="Ganti ke Tema Terang">
           <svg id="iconThemeMoon" style="display: none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
           </svg>
@@ -98,7 +100,7 @@
           </svg>
         </button>
 
-        <button type="button" id="btnMobileNav" class="nav-mobile-btn" aria-label="Menu Navigasi">
+        <button type="button" id="btnMobileNav" class="nav-mobile-btn" aria-label="Buka Menu Navigasi">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <line x1="4" y1="9" x2="20" y2="9" />
             <line x1="4" y1="15" x2="20" y2="15" />
@@ -110,70 +112,71 @@
 
   <!-- Mobile Dropdown Navigation Sheet -->
   <div id="mobileNavSheet" class="mobile-nav-sheet" aria-label="Menu Mobile">
-    <a href="#ikhtisar" class="nav-link" data-scroll-target="ikhtisar">Ikhtisar</a>
-    <a href="#live-monitor" class="nav-link" data-scroll-target="live-monitor">Live Monitor</a>
-    <a href="#detail-hub" class="nav-link" data-scroll-target="detail-hub" data-open-hub="telemetry">Telemetri &amp; Suara AI</a>
-    <a href="#detail-hub" class="nav-link" data-scroll-target="detail-hub" data-open-hub="notifications">Gateway Notifikasi</a>
-    <a href="#detail-hub" class="nav-link" data-scroll-target="detail-hub" data-open-hub="control">Pengaturan &amp; Kalibrasi</a>
-    <a href="#detail-hub" class="nav-link" data-scroll-target="detail-hub" data-open-hub="logs">Riwayat Log</a>
+    <a href="#beranda" class="nav-link" data-nav-key="beranda" data-scroll-target="beranda">Beranda</a>
+    <a href="#pantau" class="nav-link" data-nav-key="pantau" data-scroll-target="pantau">Pantau Kondisi Sensor</a>
+    <a href="#detail-hub" class="nav-link" data-nav-key="grafik" data-scroll-target="detail-hub" data-open-hub="telemetry">Grafik &amp; Pemandu Suara</a>
+    <a href="#detail-hub" class="nav-link" data-nav-key="notifikasi" data-scroll-target="detail-hub" data-open-hub="notifications">Peringatan WhatsApp &amp; Telegram</a>
+    <a href="#detail-hub" class="nav-link" data-nav-key="pengaturan" data-scroll-target="detail-hub" data-open-hub="control">Pengaturan Alat</a>
+    <a href="#tim-kami" class="nav-link" data-nav-key="tim-kami" data-scroll-target="tim-kami">Tim Kami</a>
   </div>
 
   <!-- ======================================================================
-       Flagship Hero Section + Seamless Interactive 3D Product Stage
+       Hero Section + Adaptive 3D Studio Stage
        ====================================================================== -->
-  <section id="ikhtisar" class="hero-section">
+  <section id="beranda" class="hero-section">
     <div class="hero-inner">
       <div class="hero-eyebrow hero-choreo" style="--hero-delay: 50ms;">
-        KELOMPOK 3 &middot; PENDIDIKAN TEKNOLOGI INFORMASI &middot; UNIVERSITAS LAMPUNG
+        <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+        <span>KELOMPOK 3 &bull; PENDIDIKAN TEKNOLOGI INFORMASI &mdash; UNIVERSITAS LAMPUNG</span>
       </div>
       <h1 id="heroTitle" class="hero-title hero-choreo" style="--hero-delay: 130ms;">
         Smart Blind Stick.
       </h1>
       <p id="heroSubtitle" class="hero-subtitle hero-choreo" style="--hero-delay: 210ms;">
-        Navigasi cerdas tunanetra. Presisi sensor ultrasonik, air, dan cahaya secara real-time.
+        Tongkat pintar untuk langkah yang lebih aman. Mendeteksi halangan, genangan air, dan cahaya gelap secara langsung.
       </p>
 
       <div class="hero-cta-row hero-choreo" style="--hero-delay: 290ms;">
-        <button type="button" id="btnHeroConnect" class="btn-pill btn-primary">Hubungkan Perangkat</button>
-        <a href="#live-monitor" class="btn-pill btn-outline" data-scroll-target="live-monitor">Lihat Telemetri</a>
+        <button type="button" id="btnHeroConnect" class="btn-pill btn-primary">Sambungkan Alat</button>
+        <a href="#pantau" class="btn-pill btn-outline" data-scroll-target="pantau" data-nav-key="pantau">Lihat Data Sensor</a>
       </div>
 
-      <!-- Seamless 3D Product Stage -->
+      <!-- Adaptive 3D Product Stage (Carbon Studio in Dark / Ceramic Studio in Light) -->
       <div id="heroStage" class="hero-stage hero-choreo" style="--hero-delay: 370ms;">
-        <div id="twinCanvasHost" class="stage-canvas-host" aria-label="Pratinjau 3D Interaktif Smart Blind Stick"></div>
+        <div id="twinCanvasHost" class="stage-canvas-host" aria-label="Tampilan 3D Interaktif Smart Blind Stick"></div>
 
-        <!-- Floating Dynamic Island Telemetry Badge -->
+        <!-- Floating Dynamic Island Status Pill -->
         <div id="dynamicIsland" class="dynamic-island" role="status" aria-live="polite">
           <span class="island-dot"></span>
-          <span id="islandStatusText">Siap Terhubung</span>
-          <span id="islandSep" class="island-sep"></span>
-          <span id="islandMetaText" class="island-meta">Standby</span>
+          <span id="islandStatusText">Belum Tersambung</span>
+          <span id="islandSep" class="island-sep" style="display: none;"></span>
+          <span id="islandMetaText" class="island-meta" style="display: none;"></span>
         </div>
 
-        <!-- VisionOS / iOS Floating Glass Controls -->
+        <!-- Bottom Floating Studio Glass Controls -->
         <div class="stage-bottom-bar">
           <div class="glass-capsule">
             <span id="stageLiveDot" class="status-dot"></span>
-            <span id="stageLiveLabel" class="stage-live-label">STANDBY</span>
-            <span class="stage-hint-text">&middot; Drag putar 360&deg;</span>
+            <span id="stageLiveLabel" class="stage-live-label">Belum Tersambung</span>
+            <span class="stage-hint-text">&middot; Geser untuk putar 360&deg;</span>
           </div>
 
           <div class="stage-ctrl-group">
-            <button type="button" id="btnTwinResetCam" class="stage-ctrl-btn" title="Kembalikan Sudut Kamera Semula">
+            <button type="button" id="btnTwinResetCam" class="stage-ctrl-btn" title="Kembalikan posisi kamera awal">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                 <path d="M3 3v5h5" />
               </svg>
               <span>Reset Kamera</span>
             </button>
-            <button type="button" id="btnTwinAutoRotate" class="stage-ctrl-btn" title="Putar Otomatis Model 3D">
+            <button type="button" id="btnTwinAutoRotate" class="stage-ctrl-btn" title="Putar model 3D secara otomatis">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                 <path d="M3 3v5h5" />
                 <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
                 <path d="M16 16h5v5" />
               </svg>
-              <span>Auto-Rotate</span>
+              <span>Putar Otomatis</span>
             </button>
           </div>
         </div>
@@ -182,11 +185,11 @@
   </section>
 
   <!-- ======================================================================
-       Main Liquid Glass Bento Dashboard
+       Main Liquid Glass Dashboard
        ====================================================================== -->
   <main class="page-main">
 
-    <!-- Auto-Deteksi Floating Pin A0 (macOS Clean Warning Alert) -->
+    <!-- Auto-Deteksi Floating Pin A0 -->
     <div id="diagAlert" class="macos-alert" role="alert">
       <div class="macos-alert-content">
         <svg class="macos-alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -195,28 +198,28 @@
           <line x1="12" y1="17" x2="12.01" y2="17" />
         </svg>
         <div>
-          <div class="macos-alert-title">Deteksi Sinyal Mengambang (Floating Pin A0)</div>
-          <div class="macos-alert-desc">Nilai Sensor Air terpantau hampir identik dengan Sensor Cahaya secara berulang. Nonaktifkan Sensor Air jika kabel A0 sedang dilepas agar pembacaan tetap akurat.</div>
+          <div class="macos-alert-title">Kabel Sensor Air (Pin A0) Terdeteksi Lepas</div>
+          <div class="macos-alert-desc">Nilai Sensor Air terlihat terus mengikuti Sensor Cahaya. Matikan Sensor Air sementara bila kabel A0 tidak terpasang agar pembacaan tetap akurat.</div>
         </div>
       </div>
-      <button type="button" id="btnQuickDisableWater" class="btn-pill btn-sm btn-warn-soft">Nonaktifkan Sensor Air</button>
+      <button type="button" id="btnQuickDisableWater" class="btn-pill btn-sm btn-warn-soft">Matikan Sensor Air</button>
     </div>
 
-    <!-- Simulation Control Center Bento (Hanya muncul saat Mode Simulasi Aktif) -->
-    <section id="simBox" class="sim-bento" data-glass-sheen aria-label="Kontrol Simulasi Sensor">
+    <!-- Panel Kontrol Mode Simulasi (Hanya tampil saat Mode Simulasi berjalan) -->
+    <section id="simBox" class="sim-bento" data-glass-sheen aria-label="Kontrol Mode Simulasi">
       <div class="sim-bento-head">
         <div class="sim-bento-title">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="6 3 20 12 6 21 6 3" />
           </svg>
-          <span>Simulasi Sensor Interaktif</span>
+          <span>Kontrol Mode Simulasi</span>
         </div>
 
         <div class="sim-presets">
           <button type="button" class="btn-pill btn-xs btn-safe-soft" data-sim-preset="safe">Aman</button>
-          <button type="button" class="btn-pill btn-xs btn-warn-soft" data-sim-preset="obstacle">Halangan</button>
+          <button type="button" class="btn-pill btn-xs btn-sky-soft" data-sim-preset="obstacle">Halangan</button>
           <button type="button" class="btn-pill btn-xs btn-danger-soft" data-sim-preset="water">Genangan</button>
-          <button type="button" class="btn-pill btn-xs btn-indigo-soft" data-sim-preset="dark">Gelap</button>
+          <button type="button" class="btn-pill btn-xs btn-warn-soft" data-sim-preset="dark">Gelap</button>
           <button type="button" id="btnStopSimInline" class="btn-pill btn-xs btn-subtle">Hentikan</button>
         </div>
       </div>
@@ -224,7 +227,10 @@
       <div class="sim-grid">
         <div class="sim-slider-tile">
           <div class="sim-slider-top">
-            <label for="simJarak">Jarak Ultrasonik</label>
+            <label for="simJarak" class="sim-slider-label">
+              <span class="sim-dot sim-dot-sky" aria-hidden="true"></span>
+              <span>Jarak Ultrasonik</span>
+            </label>
             <strong id="simJarakOut">75 cm</strong>
           </div>
           <input type="range" id="simJarak" min="2" max="120" value="75" />
@@ -232,7 +238,10 @@
 
         <div class="sim-slider-tile">
           <div class="sim-slider-top">
-            <label for="simAir">Water Level</label>
+            <label for="simAir" class="sim-slider-label">
+              <span class="sim-dot sim-dot-coral" aria-hidden="true"></span>
+              <span>Sensor Air</span>
+            </label>
             <strong id="simAirOut">40 ADC</strong>
           </div>
           <input type="range" id="simAir" min="0" max="800" value="40" />
@@ -240,7 +249,10 @@
 
         <div class="sim-slider-tile">
           <div class="sim-slider-top">
-            <label for="simCahaya">Cahaya LDR</label>
+            <label for="simCahaya" class="sim-slider-label">
+              <span class="sim-dot sim-dot-amber" aria-hidden="true"></span>
+              <span>Cahaya (LDR)</span>
+            </label>
             <strong id="simCahayaOut">220 ADC</strong>
           </div>
           <input type="range" id="simCahaya" min="0" max="1000" value="220" />
@@ -249,13 +261,13 @@
     </section>
 
     <!-- ====================================================================
-         Section 1: Live Monitor (3 Liquid Glass Bento Sensor Cards)
+         Section 1: Kondisi Sensor (3 Multi-Color Semantic Liquid Glass Cards)
          ==================================================================== -->
-    <section id="live-monitor" class="section-block reveal">
+    <section id="pantau" class="section-block reveal">
       <div class="section-header">
         <div>
-          <h2 class="section-title">Live Monitor</h2>
-          <p class="section-subtitle">Pembacaan sensor navigasi langsung dari Smart Blind Stick dengan kontrol aktif per saluran.</p>
+          <h2 class="section-title">Kondisi Sensor</h2>
+          <p class="section-subtitle">Data langsung dari ketiga sensor pada tongkat. Tiap sensor bisa dinyalakan atau dimatikan sendiri.</p>
         </div>
 
         <div class="actuator-pills">
@@ -281,20 +293,30 @@
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 12 16 14" />
             </svg>
-            Update: <strong id="valTimeUpdate">--:--:--</strong>
+            Terakhir: <strong id="valTimeUpdate">--:--:--</strong>
           </span>
         </div>
       </div>
 
       <div class="bento-grid-3">
-        <!-- Sensor 1: Ultrasonic -->
-        <article id="cardJarak" class="sensor-bento" data-glass-sheen>
+        <!-- Sensor 1: Ultrasonic (Sky #0EA5E9) -->
+        <article id="cardJarak" class="sensor-bento" data-sensor="ultrasonic" data-glass-sheen>
           <div class="sensor-bento-top">
-            <div>
-              <div id="lblUltrasonic" class="sensor-name">Sensor Ultrasonik</div>
-              <div class="sensor-pin-meta">Pin Trig D7 / Echo D6</div>
+            <div class="sensor-head-left">
+              <span class="sensor-icon-badge accent-sky" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12h3" />
+                  <path d="M9 7a7 7 0 0 1 0 10" />
+                  <path d="M13 4a11 11 0 0 1 0 16" />
+                  <path d="M17 2a15 15 0 0 1 0 20" />
+                </svg>
+              </span>
+              <div>
+                <div id="lblUltrasonic" class="sensor-name">Sensor Jarak</div>
+                <div class="sensor-pin-meta">Ultrasonik &middot; Trig D7 / Echo D6</div>
+              </div>
             </div>
-            <label class="ios-switch" title="Aktifkan atau nonaktifkan sensor ultrasonik">
+            <label class="ios-switch" title="Nyalakan atau matikan sensor jarak">
               <input type="checkbox" id="toggleUltrasonic" checked />
               <span class="ios-switch-track"></span>
             </label>
@@ -307,7 +329,7 @@
 
           <div class="sensor-status-row">
             <span id="txtJarakStatus" class="calm-badge">Menunggu</span>
-            <span class="sensor-threshold-note">Ambang &lt; <strong id="showBatasJarak">40</strong> cm</span>
+            <span class="sensor-threshold-note">Batas &lt; <strong id="showBatasJarak">40</strong> cm</span>
           </div>
 
           <div class="linear-meter">
@@ -315,14 +337,21 @@
           </div>
         </article>
 
-        <!-- Sensor 2: Water Level -->
-        <article id="cardAir" class="sensor-bento" data-glass-sheen>
+        <!-- Sensor 2: Water Level (Coral #F43F5E) -->
+        <article id="cardAir" class="sensor-bento" data-sensor="water" data-glass-sheen>
           <div class="sensor-bento-top">
-            <div>
-              <div id="lblWater" class="sensor-name">Sensor Water Level</div>
-              <div id="pinLabelAir" class="sensor-pin-meta">Pin Analog A0</div>
+            <div class="sensor-head-left">
+              <span class="sensor-icon-badge accent-coral" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                </svg>
+              </span>
+              <div>
+                <div id="lblWater" class="sensor-name">Sensor Air</div>
+                <div id="pinLabelAir" class="sensor-pin-meta">Pin Analog A0</div>
+              </div>
             </div>
-            <label class="ios-switch" title="Aktifkan atau nonaktifkan sensor air">
+            <label class="ios-switch" title="Nyalakan atau matikan sensor air">
               <input type="checkbox" id="toggleWater" checked />
               <span class="ios-switch-track"></span>
             </label>
@@ -335,7 +364,7 @@
 
           <div class="sensor-status-row">
             <span id="txtAirStatus" class="calm-badge">Menunggu</span>
-            <span class="sensor-threshold-note">Ambang &gt; <strong id="showBatasAir">300</strong> ADC</span>
+            <span class="sensor-threshold-note">Batas &gt; <strong id="showBatasAir">300</strong> ADC</span>
           </div>
 
           <div class="linear-meter">
@@ -343,14 +372,25 @@
           </div>
         </article>
 
-        <!-- Sensor 3: LDR Light -->
-        <article id="cardCahaya" class="sensor-bento" data-glass-sheen>
+        <!-- Sensor 3: LDR Light (Warm Amber #F59E0B) -->
+        <article id="cardCahaya" class="sensor-bento" data-sensor="light" data-glass-sheen>
           <div class="sensor-bento-top">
-            <div>
-              <div id="lblLdr" class="sensor-name">Sensor Cahaya (LDR)</div>
-              <div id="pinLabelLdr" class="sensor-pin-meta">Pin Analog A1</div>
+            <div class="sensor-head-left">
+              <span class="sensor-icon-badge accent-amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2" /><path d="M12 20v2" />
+                  <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+                  <path d="M2 12h2" /><path d="M20 12h2" />
+                  <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+                </svg>
+              </span>
+              <div>
+                <div id="lblLdr" class="sensor-name">Sensor Cahaya (LDR)</div>
+                <div id="pinLabelLdr" class="sensor-pin-meta">Pin Analog A1</div>
+              </div>
             </div>
-            <label class="ios-switch" title="Aktifkan atau nonaktifkan sensor cahaya LDR">
+            <label class="ios-switch" title="Nyalakan atau matikan sensor cahaya">
               <input type="checkbox" id="toggleLdr" checked />
               <span class="ios-switch-track"></span>
             </label>
@@ -374,31 +414,31 @@
     </section>
 
     <!-- ====================================================================
-         Section 2: macOS Segmented Control Panel Hub
+         Section 2: Panel Hub (Grafik & Riwayat, Notifikasi, Pengaturan Alat)
          ==================================================================== -->
     <section id="detail-hub" class="section-block reveal">
       <div class="segmented-wrap">
-        <div id="hubSegmented" class="macos-segmented" role="tablist" aria-label="Panel Lanjutan Perangkat">
+        <div id="hubSegmented" class="macos-segmented" role="tablist" aria-label="Panel Fitur Perangkat">
           <span class="seg-indicator" aria-hidden="true"></span>
-          <button type="button" class="seg-btn active" data-hub-tab="telemetry" role="tab" aria-selected="true">Telemetri &amp; Suara AI</button>
-          <button type="button" class="seg-btn" data-hub-tab="notifications" role="tab" aria-selected="false">Gateway Notifikasi</button>
-          <button type="button" class="seg-btn" data-hub-tab="control" role="tab" aria-selected="false">Kontrol &amp; Kalibrasi</button>
+          <button type="button" class="seg-btn active" data-hub-tab="telemetry" role="tab" aria-selected="true">Grafik &amp; Pemandu Suara</button>
+          <button type="button" class="seg-btn" data-hub-tab="notifications" role="tab" aria-selected="false">Peringatan WA &amp; Telegram</button>
+          <button type="button" class="seg-btn" data-hub-tab="control" role="tab" aria-selected="false">Pengaturan Alat</button>
           <button type="button" class="seg-btn" data-hub-tab="logs" role="tab" aria-selected="false">
-            <span>Riwayat Log</span>
+            <span>Riwayat Data</span>
             <span id="hubLogCount" class="seg-count">0</span>
           </button>
         </div>
       </div>
 
-      <!-- TAB 1: Telemetri & Suara AI -->
+      <!-- TAB 1: Grafik & Riwayat + Pemandu Suara -->
       <div class="hub-panel active" data-hub-panel="telemetry">
         <div class="bento-split-telemetry">
-          <!-- Apple Health Style Smooth Chart -->
+          <!-- Grafik Real-Time -->
           <div class="bento-card" data-glass-sheen>
             <div class="bento-head">
               <div>
-                <h3 class="bento-title">Grafik Telemetri Real-Time</h3>
-                <p class="bento-caption">Kurva sinyal langsung ultrasonik, genangan air, dan intensitas cahaya.</p>
+                <h3 class="bento-title">Grafik &amp; Riwayat</h3>
+                <p class="bento-caption">Pergerakan data jarak, genangan air, dan cahaya secara langsung.</p>
               </div>
               <div class="chart-legend-row">
                 <span class="legend-chip"><i class="legend-dot" style="background: var(--chart-jarak);"></i>Jarak (cm)</span>
@@ -412,19 +452,19 @@
             </div>
 
             <div class="raw-stream-strip mono-raw">
-              <span class="raw-stream-label">STREAM</span>
-              <span id="rawSerialLine" class="raw-stream-text">Menunggu data masuk dari perangkat...</span>
+              <span class="raw-stream-label">DATA MASUK</span>
+              <span id="rawSerialLine" class="raw-stream-text">Menunggu data dari tongkat...</span>
             </div>
           </div>
 
-          <!-- Asisten Suara AI (Anti-Spam Gelap & Histeresis LDR) -->
-          <div class="bento-card" data-glass-sheen>
+          <!-- Pemandu Suara (Soft Violet Accent) -->
+          <div class="bento-card" data-accent="violet" data-glass-sheen>
             <div class="bento-head">
               <div>
-                <h3 class="bento-title">Asisten Suara AI</h3>
-                <p class="bento-caption">Panduan suara Bahasa Indonesia otomatis untuk navigasi tunanetra.</p>
+                <h3 class="bento-title">Pemandu Suara</h3>
+                <p class="bento-caption">Arahan suara Bahasa Indonesia otomatis saat ada bahaya di depan.</p>
               </div>
-              <label class="ios-switch" title="Aktifkan atau matikan Asisten Suara AI">
+              <label class="ios-switch" title="Nyalakan atau matikan Pemandu Suara">
                 <input type="checkbox" id="btnToggleVoice" checked />
                 <span class="ios-switch-track"></span>
               </label>
@@ -432,64 +472,64 @@
 
             <div id="voiceLiveBox" class="voice-live-pill">
               <span class="voice-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-              <span id="voiceStatusText">Siap bersuara saat halangan, genangan air, atau suasana gelap terdeteksi.</span>
+              <span id="voiceStatusText">Siap memberi arahan saat ada halangan, genangan air, atau suasana gelap.</span>
             </div>
 
-            <!-- Anti-Spam Mode Gelap & Histeresis LDR -->
+            <!-- Batas Pengulangan Mode Gelap & Histeresis LDR -->
             <div id="darkGuardBox" class="dark-guard-card">
               <div class="dark-guard-head">
                 <span class="dark-guard-label">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                   </svg>
-                  <span>Anti-Spam Mode Gelap</span>
+                  <span>Batas Ulang Mode Gelap</span>
                 </span>
-                <button type="button" id="btnResetVoiceCounter" class="btn-pill btn-xs btn-subtle">Reset Counter Suara</button>
+                <button type="button" id="btnResetVoiceCounter" class="btn-pill btn-xs btn-subtle">Reset Hitungan</button>
               </div>
-              <div id="darkGuardStatus" class="dark-guard-status">Siaga Mode Gelap: 0/3 ucapan (Jeda 8d)</div>
+              <div id="darkGuardStatus" class="dark-guard-status">Siap mengingatkan mode gelap: 0/3 kali (jeda 8 dtk)</div>
               <div class="hysteresis-foot">
                 <span id="hysteresisStateText">Histeresis: Terang Stabil</span>
-                <span id="hysteresisBandText">Masuk &gt; 600 &middot; Keluar &lt; 540 (2d) &middot; Reset 5d</span>
+                <span id="hysteresisBandText">Gelap &gt; 600 &middot; Terang &lt; 540 (2 dtk) &middot; Reset 5 dtk</span>
               </div>
             </div>
 
             <div class="field-col">
-              <label for="voiceSelect">Pilihan Suara TTS</label>
+              <label for="voiceSelect">Pilih Suara</label>
               <select id="voiceSelect" class="field-select" aria-label="Pilih Suara Bahasa Indonesia"></select>
             </div>
 
             <div class="form-grid-3">
               <div class="field-col">
-                <label for="voiceDarkMax">Maks. Suara Gelap (1&ndash;5x)</label>
+                <label for="voiceDarkMax">Maks. Ulang Gelap (1&ndash;5x)</label>
                 <input type="number" id="voiceDarkMax" class="field-input" value="3" min="1" max="5" />
               </div>
               <div class="field-col">
-                <label for="voiceDarkInterval">Jeda Gelap (d)</label>
+                <label for="voiceDarkInterval">Jeda Gelap (dtk)</label>
                 <input type="number" id="voiceDarkInterval" class="field-input" value="8" min="4" max="60" />
               </div>
               <div class="field-col">
-                <label for="voiceCooldown">Jeda Bahaya (d)</label>
+                <label for="voiceCooldown">Jeda Bahaya (dtk)</label>
                 <input type="number" id="voiceCooldown" class="field-input" value="6" min="3" max="30" />
               </div>
             </div>
 
             <div class="action-row">
               <button type="button" id="btnTestVoiceWarn" class="btn-pill btn-xs btn-subtle">Tes Halangan</button>
-              <button type="button" id="btnTestVoiceWater" class="btn-pill btn-xs btn-subtle">Tes Air</button>
+              <button type="button" id="btnTestVoiceWater" class="btn-pill btn-xs btn-subtle">Tes Genangan</button>
               <button type="button" id="btnTestVoiceDark" class="btn-pill btn-xs btn-subtle">Tes Gelap</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- TAB 2: Gateway Notifikasi (Apple Settings Grouped List) -->
+      <!-- TAB 2: Peringatan WhatsApp & Telegram -->
       <div class="hub-panel" data-hub-panel="notifications">
         <div class="bento-single-centered">
           <div class="bento-card" data-glass-sheen>
             <div class="bento-head">
               <div>
-                <h3 class="bento-title">Gateway Notifikasi Internet</h3>
-                <p class="bento-caption">Kirim peringatan navigasi darurat otomatis ke pendamping melalui WhatsApp Fonnte atau Telegram Bot.</p>
+                <h3 class="bento-title">Peringatan WhatsApp &amp; Telegram</h3>
+                <p class="bento-caption">Kirim pesan otomatis ke keluarga atau pendamping saat tongkat mendeteksi halangan atau genangan air.</p>
               </div>
             </div>
 
@@ -502,16 +542,16 @@
             <div id="tab-wa" class="tab-pane active">
               <div class="settings-group">
                 <div class="settings-row settings-row-stack">
-                  <label class="settings-label" for="fonnteToken">Token Device Fonnte</label>
+                  <label class="settings-label" for="fonnteToken">Token Perangkat Fonnte</label>
                   <input type="password" id="fonnteToken" class="field-input" placeholder="Masukkan token dari menu Device di Fonnte" />
                 </div>
                 <div class="settings-row settings-row-stack">
-                  <label class="settings-label" for="fonnteTarget">Nomor WhatsApp Tujuan / ID Grup</label>
+                  <label class="settings-label" for="fonnteTarget">Nomor WhatsApp atau ID Grup</label>
                   <input type="text" id="fonnteTarget" class="field-input" placeholder="Contoh: 081234567890 atau 120363xxx@g.us" />
                 </div>
               </div>
               <div class="action-row">
-                <button type="button" id="btnSaveWa" class="btn-pill btn-sm btn-subtle">Simpan Konfigurasi</button>
+                <button type="button" id="btnSaveWa" class="btn-pill btn-sm btn-subtle">Simpan Pengaturan</button>
                 <button type="button" id="btnTestWa" class="btn-pill btn-sm btn-primary">Tes Kirim WhatsApp</button>
               </div>
             </div>
@@ -520,26 +560,26 @@
             <div id="tab-tg" class="tab-pane">
               <div class="settings-group">
                 <div class="settings-row settings-row-stack">
-                  <label class="settings-label" for="tgToken">Bot Token (@BotFather)</label>
+                  <label class="settings-label" for="tgToken">Token Bot (@BotFather)</label>
                   <input type="password" id="tgToken" class="field-input" placeholder="Contoh: 7123456789:AAHxxx..." />
                 </div>
                 <div class="settings-row settings-row-stack">
-                  <label class="settings-label" for="tgChatId">Chat ID / Grup ID</label>
+                  <label class="settings-label" for="tgChatId">Chat ID atau ID Grup</label>
                   <input type="text" id="tgChatId" class="field-input" placeholder="Contoh: 123456789" />
                 </div>
               </div>
               <div class="action-row">
-                <button type="button" id="btnSaveTg" class="btn-pill btn-sm btn-subtle">Simpan Konfigurasi</button>
+                <button type="button" id="btnSaveTg" class="btn-pill btn-sm btn-subtle">Simpan Pengaturan</button>
                 <button type="button" id="btnTestTg" class="btn-pill btn-sm btn-primary">Tes Kirim Telegram</button>
               </div>
             </div>
 
-            <!-- Grouped Automation Settings -->
+            <!-- Pengaturan Pengiriman Otomatis -->
             <div class="settings-group">
               <div class="settings-row">
                 <div>
-                  <div class="settings-label">Saluran Pengiriman Otomatis</div>
-                  <div class="settings-desc">Pilih layanan tujuan saat peringatan halangan atau genangan air terpicu.</div>
+                  <div class="settings-label">Kirim Melalui</div>
+                  <div class="settings-desc">Pilih saluran tujuan saat peringatan otomatis aktif.</div>
                 </div>
                 <select id="notifChannel" class="field-select" style="max-width: 210px;">
                   <option value="wa">WhatsApp (Fonnte)</option>
@@ -550,16 +590,16 @@
 
               <div class="settings-row">
                 <div>
-                  <div class="settings-label">Jeda Anti-Spam (detik)</div>
-                  <div class="settings-desc">Batas jeda minimal antar pengiriman pesan otomatis.</div>
+                  <div class="settings-label">Jeda Antar Pesan (detik)</div>
+                  <div class="settings-desc">Mencegah pesan terkirim berulang terlalu cepat.</div>
                 </div>
                 <input type="number" id="notifCooldown" class="field-input" value="25" min="10" max="300" style="max-width: 110px;" />
               </div>
 
               <div class="settings-row">
                 <div>
-                  <div class="settings-label">Kirim Peringatan Otomatis</div>
-                  <div class="settings-desc">Aktif saat Genangan Air atau Halangan Dekat terdeteksi.</div>
+                  <div class="settings-label">Peringatan Otomatis</div>
+                  <div class="settings-desc">Kirim pesan saat ada genangan air atau halangan dekat.</div>
                 </div>
                 <label class="ios-switch">
                   <input type="checkbox" id="notifAuto" checked />
@@ -568,32 +608,32 @@
               </div>
             </div>
 
-            <div id="notifStatus" class="status-note">Isi Token Fonnte dan nomor tujuan lalu klik Tes Kirim WhatsApp.</div>
+            <div id="notifStatus" class="status-note">Masukkan Token Fonnte dan nomor tujuan, lalu coba klik Tes Kirim WhatsApp.</div>
           </div>
         </div>
       </div>
 
-      <!-- TAB 3: Kontrol & Kalibrasi -->
+      <!-- TAB 3: Pengaturan Alat -->
       <div class="hub-panel" data-hub-panel="control">
         <div class="bento-split-even">
-          <!-- Kendali 2 Arah USB & Kalibrasi -->
+          <!-- Kendali Alarm USB & Batas Sensor -->
           <div class="bento-card" data-glass-sheen>
             <div>
-              <h3 class="bento-title">Kontrol 2 Arah &amp; Kalibrasi</h3>
-              <p class="bento-caption">Kendali alarm fisik aktif pada mode USB Langsung (9600 baud).</p>
+              <h3 class="bento-title">Pengaturan Alat</h3>
+              <p class="bento-caption">Atur ambang sensor dan uji alarm langsung saat tersambung lewat kabel USB (9600 baud).</p>
             </div>
 
             <div class="action-row">
-              <button type="button" id="btnAlarmOn" class="btn-pill btn-sm btn-danger-soft">Tes Alarm (1)</button>
+              <button type="button" id="btnAlarmOn" class="btn-pill btn-sm btn-danger-soft">Nyalakan Alarm (1)</button>
               <button type="button" id="btnAlarmOff" class="btn-pill btn-sm btn-warn-soft">Matikan (0)</button>
-              <button type="button" id="btnAlarmAuto" class="btn-pill btn-sm btn-subtle">Mode Auto (A)</button>
+              <button type="button" id="btnAlarmAuto" class="btn-pill btn-sm btn-subtle">Mode Otomatis (A)</button>
             </div>
 
-            <div id="controlFeedback" class="status-note">Siap mengirim perintah serial saat perangkat terhubung lewat USB.</div>
+            <div id="controlFeedback" class="status-note">Perintah alarm siap dikirim begitu tongkat tersambung lewat kabel USB.</div>
 
             <div class="settings-group">
               <div class="settings-row settings-row-stack">
-                <div class="settings-label">Ambang Batas Sensor</div>
+                <div class="settings-label">Batas Peringatan Sensor</div>
                 <div class="form-grid-3" style="margin-top: 6px;">
                   <div class="field-col">
                     <label for="cfgJarak">Jarak (cm)</label>
@@ -612,8 +652,8 @@
 
               <div class="settings-row">
                 <div>
-                  <div class="settings-label">Tukar Pembacaan Pin A0 &amp; A1</div>
-                  <div class="settings-desc">Aktifkan jika kabel Sensor Air dan Sensor Cahaya tertukar di papan Arduino.</div>
+                  <div class="settings-label">Tukar Pin A0 &amp; A1</div>
+                  <div class="settings-desc">Aktifkan jika kabel Sensor Air dan Sensor Cahaya terpasang terbalik di Arduino.</div>
                 </div>
                 <label class="ios-switch">
                   <input type="checkbox" id="swapAnalogPins" />
@@ -623,44 +663,44 @@
             </div>
           </div>
 
-          <!-- Konfigurasi Broker MQTT -->
+          <!-- Pengaturan Koneksi MQTT -->
           <div class="bento-card" data-glass-sheen>
             <div>
-              <h3 class="bento-title">Konfigurasi Broker MQTT</h3>
-              <p class="bento-caption">Hubungkan Python Bridge dari komputer ke dashboard web secara nirkabel.</p>
+              <h3 class="bento-title">Koneksi Nirkabel MQTT</h3>
+              <p class="bento-caption">Sambungkan skrip bridge.py dari komputer agar data sensor tampil langsung di browser.</p>
             </div>
 
             <div class="settings-group">
               <div class="settings-row settings-row-stack">
-                <label class="settings-label" for="mqttTopic">Topik MQTT Publik</label>
+                <label class="settings-label" for="mqttTopic">Topik MQTT</label>
                 <input type="text" id="mqttTopic" class="field-input mono-raw" value="blindstick/fida/sensor123" placeholder="Masukkan topik MQTT" />
               </div>
               <div class="settings-row settings-row-stack">
-                <div class="settings-label">Alamat Broker WebSocket</div>
+                <div class="settings-label">Alamat Broker</div>
                 <div class="settings-desc mono-raw">wss://broker.hivemq.com:8884/mqtt</div>
               </div>
               <div class="settings-row settings-row-stack">
-                <div class="settings-label">Format Payload Didukung</div>
+                <div class="settings-label">Format Data Didukung</div>
                 <div class="settings-desc">
-                  JSON (<code class="mono-raw">{"jarak":35,"air":120,"cahaya":450}</code>) maupun format teks lama (<code class="mono-raw">Jarak: 35 | Air: 120 | Cahaya: 450</code>).
+                  JSON (<code class="mono-raw">{"jarak":35,"air":120,"cahaya":450}</code>) maupun teks biasa (<code class="mono-raw">Jarak: 35 | Air: 120 | Cahaya: 450</code>).
                 </div>
               </div>
             </div>
 
             <div class="action-row">
-              <button type="button" id="btnMqttPanelConnect" class="btn-pill btn-sm btn-primary">Hubungkan ke MQTT</button>
+              <button type="button" id="btnMqttPanelConnect" class="btn-pill btn-sm btn-primary">Sambungkan MQTT</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- TAB 4: Riwayat Log (macOS Activity Monitor Style) -->
+      <!-- TAB 4: Tabel Riwayat Data -->
       <div class="hub-panel" data-hub-panel="logs">
         <div class="bento-card" data-glass-sheen>
           <div class="bento-head">
             <div>
               <h3 class="bento-title">Riwayat Pembacaan Sensor</h3>
-              <p class="bento-caption" id="logRowCounter">0 dari 0 entri</p>
+              <p class="bento-caption" id="logRowCounter">0 dari 0 catatan</p>
             </div>
 
             <div class="action-row">
@@ -677,9 +717,9 @@
           </div>
 
           <div class="log-toolbar">
-            <div class="filter-group" role="group" aria-label="Filter Status Log">
+            <div class="filter-group" role="group" aria-label="Filter Riwayat">
               <button type="button" class="filter-chip active" data-log-filter="all">Semua</button>
-              <button type="button" class="filter-chip" data-log-filter="danger">Bahaya Air</button>
+              <button type="button" class="filter-chip" data-log-filter="danger">Genangan Air</button>
               <button type="button" class="filter-chip" data-log-filter="warn">Halangan</button>
               <button type="button" class="filter-chip" data-log-filter="dark">Gelap</button>
               <button type="button" class="filter-chip" data-log-filter="safe">Aman</button>
@@ -692,14 +732,14 @@
                 <tr>
                   <th>Waktu</th>
                   <th>Jarak</th>
-                  <th>Water (ADC)</th>
+                  <th>Air (ADC)</th>
                   <th>Cahaya (ADC)</th>
-                  <th>Status</th>
+                  <th>Kondisi</th>
                 </tr>
               </thead>
               <tbody id="logBody">
                 <tr>
-                  <td colspan="5" class="empty-cell">Belum ada data sensor yang terekam.</td>
+                  <td colspan="5" class="empty-cell">Belum ada data sensor yang tercatat.</td>
                 </tr>
               </tbody>
             </table>
@@ -708,10 +748,35 @@
       </div>
     </section>
 
+    <!-- ====================================================================
+         Section 3: Tim Kami — Profil 6 Pengembang Kelompok 3
+         ==================================================================== -->
+    <section id="tim-kami" class="section-block reveal" aria-labelledby="teamSectionTitle">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">Kelompok 3 &bull; PTI Universitas Lampung</span>
+          <h2 id="teamSectionTitle" class="section-title">Tim Kami</h2>
+          <p class="section-subtitle">Enam mahasiswa yang merancang perangkat keras, firmware Arduino, dan antarmuka web Smart Blind Stick.</p>
+        </div>
+
+        <span class="team-count-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span>6 Anggota &middot; Klik kartu untuk detail</span>
+        </span>
+      </div>
+
+      <div id="teamGrid" class="team-grid"></div>
+    </section>
+
   </main>
 
   <!-- ======================================================================
-       Clean Academic Apple Footer (Dual Logo + Institutional Attribution)
+       Clean Academic Footer (Dual Logo + Institutional Attribution)
        ====================================================================== -->
   <footer class="apple-footer">
     <div class="apple-footer-inner">
@@ -737,7 +802,7 @@
           </span>
           <div class="footer-brand-copy">
             <span class="footer-product-title">Smart Blind Stick</span>
-            <span class="footer-product-desc">Sistem Navigasi Cerdas Tunanetra Berbasis IoT</span>
+            <span class="footer-product-desc">Tongkat Pintar Pendeteksi Halangan, Genangan Air &amp; Cahaya</span>
           </div>
         </div>
 
@@ -752,7 +817,7 @@
 
       <div class="footer-bottom">
         <span>&copy; 2026 Smart Blind Stick &mdash; Kelompok 3, Pendidikan Teknologi Informasi, Universitas Lampung.</span>
-        <span class="footer-stack-note">Arduino &middot; HC-SR04 &middot; Water Level &middot; LDR &middot; Web Serial &amp; MQTT</span>
+        <span class="footer-stack-note">Arduino &middot; HC-SR04 &middot; Sensor Air &middot; LDR &middot; Web Serial &amp; MQTT</span>
       </div>
     </div>
   </footer>
@@ -764,10 +829,10 @@
     <div class="modal-sheet" data-glass-sheen>
       <div class="modal-head">
         <div>
-          <h2 id="connModalTitle" class="modal-title">Hubungkan Perangkat</h2>
-          <p class="modal-subtitle">Pilih metode koneksi ke perangkat Smart Blind Stick Anda.</p>
+          <h2 id="connModalTitle" class="modal-title">Sambungkan Alat</h2>
+          <p class="modal-subtitle">Pilih cara menghubungkan tongkat Smart Blind Stick ke halaman ini.</p>
         </div>
-        <button type="button" id="btnCloseConnModal" class="modal-close-btn" aria-label="Tutup Modal">
+        <button type="button" id="btnCloseConnModal" class="modal-close-btn" aria-label="Tutup jendela">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 6 6 18" />
             <path d="m6 6 12 12" />
@@ -776,7 +841,7 @@
       </div>
 
       <div id="modalActiveBar" class="modal-active-bar">
-        <span id="modalActiveInfo" class="modal-active-info">Perangkat terhubung</span>
+        <span id="modalActiveInfo" class="modal-active-info">Alat tersambung</span>
         <button type="button" id="btnDisconnect" class="btn-pill btn-xs btn-danger-soft">Putuskan</button>
       </div>
 
@@ -785,15 +850,15 @@
         <div class="conn-option-card" data-glass-sheen>
           <div class="conn-option-top">
             <div class="conn-option-meta">
-              <div class="conn-option-icon" aria-hidden="true">
+              <div class="conn-option-icon icon-usb" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 22v-5" /><path d="M9 8V2" /><path d="M15 8V2" />
                   <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
                 </svg>
               </div>
               <div>
-                <div class="conn-option-name">USB Langsung</div>
-                <div class="conn-option-desc">Web Serial API 9600 baud + kendali alarm 2 arah.</div>
+                <div class="conn-option-name">Kabel USB Langsung</div>
+                <div class="conn-option-desc">Colok langsung ke Arduino (9600 baud) + kendali alarm dua arah.</div>
               </div>
             </div>
             <button type="button" id="btnConnect" class="btn-pill btn-sm btn-primary">Pilih Port</button>
@@ -804,20 +869,20 @@
         <div class="conn-option-card" data-glass-sheen>
           <div class="conn-option-top">
             <div class="conn-option-meta">
-              <div class="conn-option-icon" aria-hidden="true">
+              <div class="conn-option-icon icon-mqtt" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
                 </svg>
               </div>
               <div>
-                <div class="conn-option-name">MQTT (Python Bridge)</div>
-                <div class="conn-option-desc">HiveMQ Secure WebSocket jarak jauh.</div>
+                <div class="conn-option-name">Nirkabel MQTT (bridge.py)</div>
+                <div class="conn-option-desc">Terima data jarak jauh melalui server HiveMQ.</div>
               </div>
             </div>
           </div>
           <div class="modal-topic-row">
             <input type="text" id="modalMqttTopic" class="field-input mono-raw" value="blindstick/fida/sensor123" aria-label="Topik MQTT" />
-            <button type="button" id="btnMqttConnect" class="btn-pill btn-sm btn-primary">Hubungkan</button>
+            <button type="button" id="btnMqttConnect" class="btn-pill btn-sm btn-primary">Sambungkan</button>
           </div>
         </div>
 
@@ -825,20 +890,40 @@
         <div class="conn-option-card" data-glass-sheen>
           <div class="conn-option-top">
             <div class="conn-option-meta">
-              <div class="conn-option-icon" aria-hidden="true">
+              <div class="conn-option-icon icon-sim" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="6 3 20 12 6 21 6 3" />
                 </svg>
               </div>
               <div>
                 <div class="conn-option-name">Mode Simulasi</div>
-                <div class="conn-option-desc">Uji 3D Digital Twin, sensor, dan suara AI tanpa hardware.</div>
+                <div class="conn-option-desc">Uji semua sensor, suara, grafik, dan model 3D tanpa alat fisik.</div>
               </div>
             </div>
             <button type="button" id="btnSimulate" class="btn-pill btn-sm btn-subtle">Mulai</button>
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       Liquid Glass Team Profile Detail Modal
+       ====================================================================== -->
+  <div id="teamModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="teamModalTitle" aria-hidden="true">
+    <div class="modal-sheet modal-sheet-team" data-glass-sheen>
+      <div class="modal-head">
+        <div>
+          <span class="team-modal-label">Profil Pengembang</span>
+        </div>
+        <button type="button" id="teamModalClose" class="modal-close-btn" aria-label="Tutup detail profil">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="teamModalBody" style="display: flex; flex-direction: column; gap: 18px;"></div>
     </div>
   </div>
 

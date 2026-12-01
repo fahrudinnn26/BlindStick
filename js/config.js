@@ -1,11 +1,11 @@
 /**
- * config.js — Konstanta Produk, Threshold Default, dan Helper localStorage
+ * config.js — Konstanta Produk, Ambang Batas Default, dan Helper localStorage
  * Smart Blind Stick — Kelompok 3, Pendidikan Teknologi Informasi, Universitas Lampung
  */
 
 export const PRODUCT_INFO = {
   name: 'Smart Blind Stick',
-  tagline: 'Navigasi cerdas tunanetra. Presisi real-time.',
+  tagline: 'Tongkat pintar untuk langkah yang lebih aman.',
   team: 'Kelompok 3',
   program: 'Program Studi S-1 Pendidikan Teknologi Informasi',
   faculty: 'FKIP Universitas Lampung',
@@ -13,8 +13,8 @@ export const PRODUCT_INFO = {
   island: {
     safe: 'Jalur Aman',
     warn: (jarak) => `Halangan ${jarak} cm`,
-    danger: 'Genangan Air Terdeteksi',
-    dark: 'Mode Gelap — LED Aktif',
+    danger: 'Ada Genangan Air',
+    dark: 'Suasana Gelap • Lampu Menyala',
   },
 };
 

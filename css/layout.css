@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Layout — Liquid Glass Navbar (Dual Logo Lockup), Flagship Hero,
-   Bento Grid Sections & Academic Apple Footer
+   Layout — Liquid Glass Navbar (Dual Logo Lockup + Sliding Pill),
+   Flagship Hero, Bento Grid Sections, Team Grid & Academic Footer
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   Ultra-Clean Sticky Liquid Glass Navbar (height: 56px)
+   Ultra-Clean Sticky Liquid Glass Navbar
    -------------------------------------------------------------------------- */
 .apple-nav {
   position: sticky;
@@ -22,14 +22,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
 }
 
 /* Dual Logo Brand Lockup: [Logo Unila] | [Logo Brand] Smart Blind Stick */
 .nav-brand-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   text-decoration: none;
   color: var(--text-primary);
   white-space: nowrap;
@@ -39,12 +39,12 @@
 .nav-logos {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
 }
 
 .brand-logo-unila {
-  width: 27px;
-  height: 27px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
   display: block;
   flex-shrink: 0;
@@ -53,15 +53,15 @@
 
 .brand-logo-divider {
   width: 1px;
-  height: 20px;
+  height: 19px;
   background: var(--logo-divider);
   flex-shrink: 0;
   display: block;
 }
 
 .brand-logo-mark {
-  width: 27px;
-  height: 27px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
   display: block;
   flex-shrink: 0;
@@ -70,7 +70,7 @@
 }
 
 .nav-wordmark-text {
-  font-size: 0.95rem;
+  font-size: 0.93rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -79,18 +79,20 @@
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: 2px;
 }
 
 .nav-link {
   position: relative;
+  z-index: 1;
   text-decoration: none;
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 500;
   letter-spacing: -0.01em;
-  padding: 4px 0;
-  transition: color var(--ease-fast);
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  transition: color 220ms var(--ease-apple);
   white-space: nowrap;
 }
 
@@ -99,10 +101,14 @@
   color: var(--text-primary);
 }
 
+.nav-link.active {
+  font-weight: 600;
+}
+
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -137,9 +143,9 @@
   right: 0;
   z-index: var(--z-dropdown);
   border-bottom: 1px solid var(--border-hairline);
-  padding: 14px 24px 22px;
+  padding: 12px 24px 20px;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .mobile-nav-sheet.open {
@@ -147,8 +153,9 @@
 }
 
 .mobile-nav-sheet .nav-link {
-  font-size: 1rem;
-  padding: 11px 0;
+  font-size: 0.96rem;
+  padding: 11px 4px;
+  border-radius: 0;
   border-bottom: 1px solid var(--border-hairline);
 }
 
@@ -161,7 +168,7 @@
    -------------------------------------------------------------------------- */
 .hero-section {
   width: 100%;
-  padding: 62px 24px 52px;
+  padding: 60px 24px 48px;
 }
 
 .hero-inner {
@@ -174,38 +181,49 @@
 }
 
 .hero-eyebrow {
-  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.71rem;
   font-weight: 600;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-secondary);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
+}
+
+.hero-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sem-emerald);
+  box-shadow: 0 0 10px var(--sem-emerald-glow);
 }
 
 .hero-title {
-  font-size: clamp(2.65rem, 5.6vw, 4.35rem);
+  font-size: clamp(2.7rem, 5.8vw, 4.45rem);
   font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.04;
+  letter-spacing: -0.045em;
+  line-height: 1.03;
   color: var(--text-primary);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 [data-theme="dark"] .hero-title {
-  background: linear-gradient(180deg, #FFFFFF 12%, #C9CEDB 100%);
+  background: linear-gradient(180deg, #FFFFFF 18%, #D4D4D8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .hero-subtitle {
-  font-size: clamp(1.08rem, 1.9vw, 1.32rem);
+  font-size: clamp(1.04rem, 1.85vw, 1.24rem);
   font-weight: 400;
   letter-spacing: -0.015em;
-  line-height: 1.44;
+  line-height: 1.5;
   color: var(--text-secondary);
-  max-width: 580px;
-  margin-bottom: 28px;
+  max-width: 600px;
+  margin-bottom: 30px;
 }
 
 .hero-cta-row {
@@ -226,13 +244,13 @@
   padding: 12px 24px 96px;
   display: flex;
   flex-direction: column;
-  gap: 64px;
+  gap: 72px;
 }
 
 .section-block {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 24px;
 }
 
 .section-header {
@@ -241,6 +259,18 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+.section-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sem-violet-text);
+  margin-bottom: 6px;
 }
 
 .section-title {
@@ -254,12 +284,20 @@
 .section-subtitle {
   font-size: 0.94rem;
   color: var(--text-secondary);
-  margin-top: 5px;
+  margin-top: 6px;
   letter-spacing: -0.01em;
+  max-width: 620px;
 }
 
 /* 3-Column Bento Sensor Grid */
 .bento-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+/* 3x2 Responsive Developer Team Grid */
+.team-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
@@ -287,7 +325,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Academic Apple-Style Footer (Dual Logo + Institutional Attribution)
+   Academic Studio Footer (Dual Logo + Institutional Attribution)
    -------------------------------------------------------------------------- */
 .apple-footer {
   padding: 40px 24px 36px;
@@ -386,8 +424,19 @@
 /* --------------------------------------------------------------------------
    Responsive Breakpoints
    -------------------------------------------------------------------------- */
+@media (max-width: 1020px) {
+  .nav-links {
+    display: none;
+  }
+
+  .nav-mobile-btn {
+    display: grid;
+  }
+}
+
 @media (max-width: 980px) {
-  .bento-grid-3 {
+  .bento-grid-3,
+  .team-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -398,21 +447,13 @@
 }
 
 @media (max-width: 860px) {
-  .nav-links {
-    display: none;
-  }
-
-  .nav-mobile-btn {
-    display: grid;
-  }
-
   .hero-section {
-    padding: 44px 18px 38px;
+    padding: 44px 18px 36px;
   }
 
   .page-main {
     padding: 8px 18px 72px;
-    gap: 48px;
+    gap: 54px;
   }
 }
 
@@ -432,7 +473,7 @@
 @media (max-width: 640px) {
   .apple-nav-inner {
     padding: 0 14px;
-    gap: 10px;
+    gap: 8px;
   }
 
   .nav-brand-lockup {
@@ -457,7 +498,8 @@
     font-size: 0.86rem;
   }
 
-  .bento-grid-3 {
+  .bento-grid-3,
+  .team-grid {
     grid-template-columns: 1fr;
   }
 

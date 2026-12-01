@@ -124,9 +124,9 @@ export class VoiceAssistant {
     this.enabled = Boolean(enabled);
     if (!this.enabled) {
       if (this.supported) window.speechSynthesis.cancel();
-      this.onSpeechStatus('Asisten Suara AI dinonaktifkan.', false);
+      this.onSpeechStatus('Pemandu Suara sedang dimatikan.', false);
     } else if (announce) {
-      this.speak('Asisten suara aktif.', true);
+      this.speak('Pemandu suara aktif.', true);
     }
     return this.enabled;
   }
@@ -236,14 +236,14 @@ export class VoiceAssistant {
     if (customMessage) {
       statusText = customMessage;
     } else if (silenced) {
-      statusText = `Batas suara mode gelap tercapai (${count}/${max}) — Mode Senyap`;
+      statusText = `Sudah mengingatkan ${count}/${max} kali — sementara senyap`;
     } else if (this.isHysteresisDark) {
-      statusText = `Mode Gelap Aktif: Ucapan ${count}/${max} (Jeda ${this.darkIntervalSec}d)`;
+      statusText = `Mode gelap aktif: ucapan ${count}/${max} (jeda ${this.darkIntervalSec} dtk)`;
     } else if (count > 0 && this.brightStableSince !== null) {
       const elapsedSec = Math.min(5, (nowMs - this.brightStableSince) / 1000).toFixed(1);
-      statusText = `Terang terdeteksi — Menunggu stabilitas reset counter (${elapsedSec}/5.0d)`;
+      statusText = `Cahaya mulai terang — reset hitungan (${elapsedSec}/5.0 dtk)`;
     } else {
-      statusText = `Siaga Mode Gelap: ${count}/${max} ucapan (Jeda ${this.darkIntervalSec}d)`;
+      statusText = `Siap mengingatkan mode gelap: ${count}/${max} kali (jeda ${this.darkIntervalSec} dtk)`;
     }
 
     this.onDarkGuardUpdate({

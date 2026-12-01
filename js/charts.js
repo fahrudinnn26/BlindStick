@@ -98,13 +98,13 @@ export class TelemetryChart {
     const styles = window.getComputedStyle(document.documentElement);
     return {
       grid: styles.getPropertyValue('--chart-grid').trim() || 'rgba(0, 0, 0, 0.06)',
-      axis: styles.getPropertyValue('--chart-axis').trim() || '#86868B',
-      jarak: styles.getPropertyValue('--chart-jarak').trim() || '#0071E3',
-      air: styles.getPropertyValue('--chart-air').trim() || '#FF3B30',
-      cahaya: styles.getPropertyValue('--chart-cahaya').trim() || '#5856D6',
-      surface: styles.getPropertyValue('--chart-tooltip-bg').trim() || styles.getPropertyValue('--bg-elevated').trim() || '#161922',
+      axis: styles.getPropertyValue('--chart-axis').trim() || '#71717A',
+      jarak: styles.getPropertyValue('--chart-jarak').trim() || '#0EA5E9',
+      air: styles.getPropertyValue('--chart-air').trim() || '#F43F5E',
+      cahaya: styles.getPropertyValue('--chart-cahaya').trim() || '#F59E0B',
+      surface: styles.getPropertyValue('--chart-tooltip-bg').trim() || styles.getPropertyValue('--bg-elevated').trim() || '#141417',
       border: styles.getPropertyValue('--border-hairline').trim() || 'rgba(0,0,0,0.08)',
-      text: styles.getPropertyValue('--text-primary').trim() || '#1D1D1F',
+      text: styles.getPropertyValue('--text-primary').trim() || '#141416',
     };
   }
 
@@ -185,7 +185,7 @@ export class TelemetryChart {
       ctx.textAlign = 'center';
       ctx.font = '500 13px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
       ctx.fillText(
-        'Hubungkan perangkat atau aktifkan Mode Simulasi untuk melihat grafik real-time.',
+        'Sambungkan alat atau jalankan Mode Simulasi untuk mulai melihat grafik.',
         pad.left + plotW / 2,
         pad.top + plotH / 2
       );
@@ -327,7 +327,7 @@ export class TelemetryChart {
   }
 
   _hexToRgba(color, alpha) {
-    if (!color.startsWith('#')) return `rgba(0, 113, 227, ${alpha})`;
+    if (!color.startsWith('#')) return `rgba(14, 165, 233, ${alpha})`;
     let hex = color.slice(1);
     if (hex.length === 3) {
       hex = hex

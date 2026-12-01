@@ -312,6 +312,6 @@ export class ConnectionManager {
     }
     this.port = null;
 
-    this._setMode('offline', 'Terputus', 'Standby');
+    this._setMode('offline', 'Belum Tersambung', '');
   }
 }

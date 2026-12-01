@@ -1,92 +1,108 @@
 /**
- * scene3d.js — Photorealistic 3D Product Digital Twin Smart Blind Stick
- * Three.js PBR + PMREMGenerator (RoomEnvironment), 3-Point Studio Lighting,
- * Reflective Dark Studio Floor + Soft Contact Shadows, Transisi Power-Up,
- * dan Fluid Camera/Lighting Lerping untuk kondisi Terang, Gelap, Halangan, & Air.
+ * scene3d.js — Model 3D Interaktif Smart Blind Stick (Three.js PBR)
+ * Studio Adaptif Tema Gelap (Carbon) & Terang (Minimalist Ceramic),
+ * Lantai Reflektif Lembut + Bayangan Natural, Framing Utuh Gagang-ke-Ujung,
+ * serta Pencahayaan Dinamis untuk kondisi Aman, Halangan, Genangan Air, & Gelap.
  */
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-// Framing lensa telephoto 34 deg agar seluruh tongkat (y: 0..2.47) berdiri utuh,
-// terpusat, dan selalu memiliki jarak lega di bawah Dynamic Island pada seluruh state
+// Framing lensa telephoto 34 deg agar seluruh tongkat (y: 0.00..2.47) selalu utuh,
+// proporsional, dan terpusat sempurna dengan jarak aman dari Dynamic Island & kontrol bawah
 const CAMERA_PRESETS = {
   safe: {
-    pos: new THREE.Vector3(3.15, 2.02, 5.42),
-    target: new THREE.Vector3(0, 1.38, 0.12),
+    pos: new THREE.Vector3(3.45, 1.96, 6.35),
+    target: new THREE.Vector3(0, 1.24, 0.04),
   },
   obstacle: {
-    pos: new THREE.Vector3(3.55, 1.88, 5.22),
-    target: new THREE.Vector3(0, 1.34, 0.44),
+    pos: new THREE.Vector3(3.85, 1.92, 6.18),
+    target: new THREE.Vector3(0, 1.24, 0.34),
   },
   water: {
-    pos: new THREE.Vector3(2.96, 1.80, 5.18),
-    target: new THREE.Vector3(0, 1.26, 0.18),
+    pos: new THREE.Vector3(3.30, 1.88, 6.18),
+    target: new THREE.Vector3(0, 1.18, 0.12),
   },
   dark: {
-    pos: new THREE.Vector3(3.38, 2.12, 5.34),
-    target: new THREE.Vector3(0, 1.34, 0.46),
+    pos: new THREE.Vector3(3.65, 2.02, 6.26),
+    target: new THREE.Vector3(0, 1.22, 0.36),
   },
 };
 
 const LIGHT_PRESETS = {
   safe: {
-    keyColor: new THREE.Color(0xfffdf8),
-    keyInt: 2.05,
-    fillColor: new THREE.Color(0xdbeafe),
-    fillInt: 0.84,
-    rimColor: new THREE.Color(0xf1f5f9),
-    rimInt: 1.25,
-    hemiInt: 0.72,
+    keyColor: new THREE.Color(0xfffdf9),
+    keyInt: 2.1,
+    fillColor: new THREE.Color(0xf4f4f5),
+    fillInt: 0.86,
+    rimColor: new THREE.Color(0xfafafa),
+    rimInt: 1.22,
+    hemiInt: 0.78,
     envInt: 0.92,
-    bounceColor: new THREE.Color(0x2997ff),
-    bounceInt: 0.22,
+    bounceColor: new THREE.Color(0x0ea5e9),
+    bounceInt: 0.20,
     bouncePos: new THREE.Vector3(0, 0.55, 0.55),
-    floorRoughness: 0.26,
+    floorRoughness: 0.28,
   },
   obstacle: {
-    keyColor: new THREE.Color(0xfff6e8),
-    keyInt: 1.72,
-    fillColor: new THREE.Color(0xfed7aa),
-    fillInt: 0.66,
-    rimColor: new THREE.Color(0xffb340),
-    rimInt: 1.48,
-    hemiInt: 0.56,
-    envInt: 0.74,
-    bounceColor: new THREE.Color(0xff9500),
-    bounceInt: 0.92,
+    keyColor: new THREE.Color(0xfff7ed),
+    keyInt: 1.78,
+    fillColor: new THREE.Color(0xfde68a),
+    fillInt: 0.68,
+    rimColor: new THREE.Color(0xfbbf24),
+    rimInt: 1.44,
+    hemiInt: 0.60,
+    envInt: 0.78,
+    bounceColor: new THREE.Color(0xf59e0b),
+    bounceInt: 0.90,
     bouncePos: new THREE.Vector3(0, 0.58, 1.15),
-    floorRoughness: 0.23,
+    floorRoughness: 0.24,
   },
   water: {
-    keyColor: new THREE.Color(0xf0f9ff),
-    keyInt: 1.66,
-    fillColor: new THREE.Color(0x7dd3fc),
+    keyColor: new THREE.Color(0xf8fafc),
+    keyInt: 1.72,
+    fillColor: new THREE.Color(0xbae6fd),
     fillInt: 0.78,
-    rimColor: new THREE.Color(0x38bdf8),
-    rimInt: 1.46,
-    hemiInt: 0.54,
-    envInt: 0.76,
-    bounceColor: new THREE.Color(0x0ea5e9),
-    bounceInt: 1.05,
+    rimColor: new THREE.Color(0xfb7185),
+    rimInt: 1.38,
+    hemiInt: 0.58,
+    envInt: 0.80,
+    bounceColor: new THREE.Color(0xf43f5e),
+    bounceInt: 0.92,
     bouncePos: new THREE.Vector3(0, 0.32, 0.24),
-    floorRoughness: 0.16,
+    floorRoughness: 0.18,
   },
   dark: {
-    keyColor: new THREE.Color(0x94a3b8),
-    keyInt: 0.18,
-    fillColor: new THREE.Color(0x6366f1),
-    fillInt: 0.26,
-    rimColor: new THREE.Color(0x818cf8),
-    rimInt: 0.62,
-    hemiInt: 0.10,
-    envInt: 0.17,
-    bounceColor: new THREE.Color(0xfde68a),
-    bounceInt: 0.74,
+    keyColor: new THREE.Color(0xd4d4d8),
+    keyInt: 0.16,
+    fillColor: new THREE.Color(0xa1a1aa),
+    fillInt: 0.20,
+    rimColor: new THREE.Color(0xfde68a),
+    rimInt: 0.54,
+    hemiInt: 0.09,
+    envInt: 0.16,
+    bounceColor: new THREE.Color(0xf59e0b),
+    bounceInt: 0.86,
     bouncePos: new THREE.Vector3(0, 0.30, 1.48),
     floorRoughness: 0.19,
   },
+};
+
+const FLOOR_COLORS = {
+  darkStudio: new THREE.Color(0x111114),
+  lightStudio: new THREE.Color(0xefeff4),
+  nightStudio: new THREE.Color(0x0b0b0e),
+};
+
+const HEMI_SKY_COLORS = {
+  dark: new THREE.Color(0xfafafa),
+  light: new THREE.Color(0xffffff),
+};
+
+const HEMI_GROUND_COLORS = {
+  dark: new THREE.Color(0x1c1c20),
+  light: new THREE.Color(0xe4e4e7),
 };
 
 /**
@@ -395,7 +411,10 @@ export class DigitalTwinScene {
     this.powerUpProgress = null;
     this._tempCamGoal = new THREE.Vector3();
     this._tempTargetGoal = new THREE.Vector3();
-    this._tempCriticalColor = new THREE.Color(0xff3b30);
+    this._tempCriticalColor = new THREE.Color(0xf43f5e);
+    this._tempFloorColor = new THREE.Color();
+    this._tempHemiSky = new THREE.Color();
+    this._tempHemiGround = new THREE.Color();
 
     this.state = {
       connected: false,
@@ -418,6 +437,7 @@ export class DigitalTwinScene {
 
     this.smooth = {
       darkFactor: 0,
+      lightThemeFactor: 0,
       offlineFactor: 1,
       obstacleAlpha: 0,
       obstacleZ: 1.9,
@@ -436,8 +456,8 @@ export class DigitalTwinScene {
     const height = Math.max(this.container?.clientHeight || 480, 240);
     const aspect = width / height;
 
-    // Sedikit mundurkan kamera di layar sempit/mobile agar tongkat tetap proporsional & utuh
-    const pullFactor = aspect < 1.15 ? THREE.MathUtils.clamp(1.15 / aspect, 1.0, 1.24) : 1.0;
+    // Sedikit mundurkan kamera pada viewport sempit agar ujung sampai gagang selalu utuh
+    const pullFactor = aspect < 1.25 ? THREE.MathUtils.clamp(1.25 / aspect, 1.0, 1.22) : 1.0;
     const offset = preset.pos.clone().sub(preset.target).multiplyScalar(pullFactor);
     return preset.target.clone().add(offset);
   }
@@ -495,10 +515,10 @@ export class DigitalTwinScene {
       this.controls.enableZoom = false;
       this.controls.maxPolarAngle = Math.PI / 2 - 0.03;
       this.controls.minPolarAngle = 0.16;
-      this.controls.minDistance = 2.6;
-      this.controls.maxDistance = 7.6;
+      this.controls.minDistance = 3.2;
+      this.controls.maxDistance = 9.5;
       this.controls.autoRotate = true;
-      this.controls.autoRotateSpeed = 0.58;
+      this.controls.autoRotateSpeed = 0.56;
 
       // Zoom presisi saat menahan Ctrl/Cmd + Scroll
       this._handleWheelZoom = (e) => {
@@ -541,20 +561,20 @@ export class DigitalTwinScene {
       this.container.innerHTML = `
         <div class="stage-fallback">
           <div>
-            <strong>Pratinjau 3D WebGL tidak tersedia di perangkat ini.</strong><br/>
-            <span>${err?.message || 'Konteks grafis 3D tidak dapat diinisialisasi.'}</span>
+            <strong>Tampilan 3D tidak dapat dibuka di perangkat ini.</strong><br/>
+            <span>${err?.message || 'Dukungan grafis WebGL belum aktif di browser Anda.'}</span>
           </div>
         </div>`;
     }
   }
 
   _buildStudioLighting() {
-    // 3-Point Soft Studio Lighting + State-Reactive Accent Bounce Light
-    this.hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.72);
+    // 3-Point Soft Studio Lighting Netral + State-Reactive Accent Bounce Light
+    this.hemiLight = new THREE.HemisphereLight(0xfafafa, 0x1c1c20, 0.78);
     this.scene.add(this.hemiLight);
 
-    // Key Light (hangat lembut + soft shadow)
-    this.keyLight = new THREE.DirectionalLight(0xfffdf8, 2.05);
+    // Key Light (hangat netral + soft shadow)
+    this.keyLight = new THREE.DirectionalLight(0xfffdf9, 2.1);
     this.keyLight.position.set(3.4, 5.6, 3.8);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(2048, 2048);
@@ -569,39 +589,39 @@ export class DigitalTwinScene {
     this.keyLight.shadow.radius = 4;
     this.scene.add(this.keyLight);
 
-    // Cool Studio Fill Light
-    this.fillLight = new THREE.DirectionalLight(0xdbeafe, 0.84);
+    // Neutral Soft Studio Fill Light
+    this.fillLight = new THREE.DirectionalLight(0xf4f4f5, 0.86);
     this.fillLight.position.set(-3.8, 2.7, 2.0);
     this.scene.add(this.fillLight);
 
     // Rim / Edge Light untuk siluet titanium tajam
-    this.rimLight = new THREE.DirectionalLight(0xf1f5f9, 1.25);
+    this.rimLight = new THREE.DirectionalLight(0xfafafa, 1.22);
     this.rimLight.position.set(-1.8, 3.9, -3.5);
     this.scene.add(this.rimLight);
 
-    // State-Reactive Studio Floor Bounce Light (memantul halus di lantai gelap reflektif)
-    this.accentBounceLight = new THREE.PointLight(0x2997ff, 0.22, 4.6, 1.6);
+    // State-Reactive Studio Floor Bounce Light
+    this.accentBounceLight = new THREE.PointLight(0x0ea5e9, 0.20, 4.6, 1.6);
     this.accentBounceLight.position.set(0, 0.55, 0.55);
     this.scene.add(this.accentBounceLight);
   }
 
   _buildStudioFloor() {
-    // Permukaan Lantai Studio Obsidian Reflektif Halus dengan Radial Seamless Fade
+    // Permukaan Lantai Studio Adaptif (Carbon Reflektif di Dark / Minimalist Ceramic di Light)
     const floorAlpha = createStudioFloorAlphaTexture();
     const floorBump = createStudioFloorBumpTexture();
 
     this.studioFloorMat = new THREE.MeshPhysicalMaterial({
-      color: 0x06080f,
-      roughness: 0.32,
-      metalness: 0.22,
-      clearcoat: 0.56,
+      color: FLOOR_COLORS.darkStudio.clone(),
+      roughness: 0.28,
+      metalness: 0.18,
+      clearcoat: 0.50,
       clearcoatRoughness: 0.26,
       envMapIntensity: 0.34,
       bumpMap: floorBump,
-      bumpScale: 0.0028,
+      bumpScale: 0.0024,
       alphaMap: floorAlpha,
       transparent: true,
-      opacity: 0.96,
+      opacity: 0.94,
       depthWrite: false,
     });
 
@@ -611,7 +631,7 @@ export class DigitalTwinScene {
     studioFloor.receiveShadow = true;
     this.scene.add(studioFloor);
 
-    // Layer bayangan lembut tambahan agar jatuhan bayangan tongkat tajam namun natural
+    // Layer bayangan lembut agar jatuhan bayangan tongkat tajam namun natural di Dark & Light
     this.shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.34 });
     const shadowFloor = new THREE.Mesh(new THREE.CircleGeometry(6.2, 64), this.shadowFloorMat);
     shadowFloor.rotation.x = -Math.PI / 2;
@@ -623,7 +643,7 @@ export class DigitalTwinScene {
     this.contactShadowMat = new THREE.MeshBasicMaterial({
       map: createContactShadowTexture(),
       transparent: true,
-      opacity: 0.90,
+      opacity: 0.86,
       depthWrite: false,
     });
     const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.18), this.contactShadowMat);
@@ -744,8 +764,8 @@ export class DigitalTwinScene {
 
     // Cincin LED Status Heartbeat Terbenam di Leher Gagang
     this.heartbeatMat = new THREE.MeshStandardMaterial({
-      color: 0x3a3a3c,
-      emissive: 0x30d158,
+      color: 0x3f3f46,
+      emissive: 0x10b981,
       emissiveIntensity: 0,
       roughness: 0.18,
       metalness: 0.1,
@@ -758,7 +778,7 @@ export class DigitalTwinScene {
     heartbeatRing.position.y = 2.018;
     this.stickPivot.add(heartbeatRing);
 
-    this.heartbeatLight = new THREE.PointLight(0x30d158, 0, 1.0);
+    this.heartbeatLight = new THREE.PointLight(0x10b981, 0, 1.0);
     this.heartbeatLight.position.set(0, 2.02, 0.09);
     this.stickPivot.add(this.heartbeatLight);
 
@@ -836,7 +856,7 @@ export class DigitalTwinScene {
 
     this.waterLedMat = new THREE.MeshStandardMaterial({
       color: 0x4c1111,
-      emissive: 0xff3b30,
+      emissive: 0xf43f5e,
       emissiveIntensity: 0,
       roughness: 0.2,
     });
@@ -844,7 +864,7 @@ export class DigitalTwinScene {
     waterLed.position.set(0, 0.072, 0.013);
     waterModule.add(waterLed);
 
-    this.waterPointLight = new THREE.PointLight(0xff3b30, 0, 1.9);
+    this.waterPointLight = new THREE.PointLight(0xf43f5e, 0, 1.9);
     this.waterPointLight.position.set(0, 0.04, 0.14);
     waterModule.add(this.waterPointLight);
 
@@ -934,7 +954,7 @@ export class DigitalTwinScene {
 
     this.recessedLedMat = new THREE.MeshStandardMaterial({
       color: 0x2c2c2e,
-      emissive: 0x2997ff,
+      emissive: 0x0ea5e9,
       emissiveIntensity: 0,
       roughness: 0.2,
     });
@@ -952,7 +972,7 @@ export class DigitalTwinScene {
 
     this.buzzerMat = new THREE.MeshStandardMaterial({
       color: 0x161618,
-      emissive: 0xff9f0a,
+      emissive: 0xf59e0b,
       emissiveIntensity: 0,
       roughness: 0.38,
     });
@@ -1100,7 +1120,7 @@ export class DigitalTwinScene {
 
     // 8. Cincin Energi Power-Up saat Baru Terhubung
     this.powerUpMat = new THREE.MeshBasicMaterial({
-      color: 0x2997ff,
+      color: 0x10b981,
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
@@ -1111,18 +1131,18 @@ export class DigitalTwinScene {
     this.powerUpRing.position.y = 0.1;
     this.stickPivot.add(this.powerUpRing);
 
-    this.powerUpLight = new THREE.PointLight(0x2997ff, 0, 1.6);
+    this.powerUpLight = new THREE.PointLight(0x10b981, 0, 1.6);
     this.powerUpLight.position.set(0, 0.1, 0.12);
     this.stickPivot.add(this.powerUpLight);
   }
 
   _buildReactiveEffects() {
-    // 1. Gelombang Radar Ultrasonik
+    // 1. Gelombang Radar Ultrasonik (Aksen Sky #0EA5E9)
     this.radarWaves = [];
     for (let i = 0; i < 4; i++) {
       const geo = new THREE.RingGeometry(0.11, 0.138, 40);
       const mat = new THREE.MeshBasicMaterial({
-        color: 0x2997ff,
+        color: 0x0ea5e9,
         transparent: true,
         opacity: 0,
         side: THREE.DoubleSide,
@@ -1133,7 +1153,7 @@ export class DigitalTwinScene {
       this.radarWaves.push({ mesh: ring, mat, offset: i / 4 });
     }
 
-    // 2. Bidang Halangan Hologram Halus di Depan Tongkat
+    // 2. Bidang Halangan Hologram Halus di Depan Tongkat (Aksen Warm Amber #F59E0B)
     this.obstacleGroup = new THREE.Group();
     this.obstacleGroup.position.set(0, 0, 1.9);
     this.scene.add(this.obstacleGroup);
@@ -1141,8 +1161,8 @@ export class DigitalTwinScene {
     const obsGeo = new THREE.BoxGeometry(0.86, 1.12, 0.12);
     this.obstacleMat = new THREE.MeshStandardMaterial({
       map: createHologramBarrierTexture(),
-      color: 0xff9500,
-      emissive: 0xff9500,
+      color: 0xf59e0b,
+      emissive: 0xf59e0b,
       emissiveIntensity: 0.42,
       transparent: true,
       opacity: 0,
@@ -1156,7 +1176,7 @@ export class DigitalTwinScene {
 
     const edgeGeo = new THREE.EdgesGeometry(obsGeo);
     this.obstacleEdgeMat = new THREE.LineBasicMaterial({
-      color: 0xffb340,
+      color: 0xfbbf24,
       transparent: true,
       opacity: 0,
     });
@@ -1167,10 +1187,10 @@ export class DigitalTwinScene {
     // Pantulan garis lantai di bawah hologram halangan
     const footGeo = new THREE.PlaneGeometry(0.96, 0.32);
     this.obstacleFootMat = new THREE.MeshBasicMaterial({
-      color: 0xff9500,
+      color: 0xf59e0b,
       transparent: true,
       opacity: 0,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
@@ -1187,11 +1207,11 @@ export class DigitalTwinScene {
     this.puddleDiscMat = new THREE.MeshPhysicalMaterial({
       color: 0x0ea5e9,
       emissive: 0x0284c7,
-      emissiveIntensity: 0.34,
+      emissiveIntensity: 0.30,
       transparent: true,
       opacity: 0,
-      roughness: 0.05,
-      metalness: 0.32,
+      roughness: 0.06,
+      metalness: 0.28,
       clearcoat: 1.0,
       clearcoatRoughness: 0.04,
       depthWrite: false,
@@ -1205,10 +1225,10 @@ export class DigitalTwinScene {
       const rippleGeo = new THREE.RingGeometry(0.14, 0.168, 52);
       const isAlert = i % 2 === 1;
       const rippleMat = new THREE.MeshBasicMaterial({
-        color: isAlert ? 0xff453a : 0x38bdf8,
+        color: isAlert ? 0xf43f5e : 0x0ea5e9,
         transparent: true,
         opacity: 0,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
         side: THREE.DoubleSide,
         depthWrite: false,
       });
@@ -1241,9 +1261,15 @@ export class DigitalTwinScene {
   setTheme(uiTheme) {
     this.uiTheme = uiTheme === 'light' ? 'light' : 'dark';
     if (!this.ready) return;
-    // Lantai studio obsidian reflektif halus tetap konsisten pada panggung gelap di kedua tema
-    this.studioFloorMat.color.setHex(this.uiTheme === 'light' ? 0x0a0d16 : 0x06080f);
-    this.shadowFloorMat.opacity = this.uiTheme === 'light' ? 0.30 : 0.36;
+
+    // Jika baru inisialisasi awal, langsung selaraskan studio agar tidak berkedip
+    if (!this._hasAnimated) {
+      const isLightStudio = this.uiTheme === 'light' && !(this.state.connected && this.state.darkActive);
+      this.smooth.lightThemeFactor = isLightStudio ? 1 : 0;
+      this.studioFloorMat.color.copy(isLightStudio ? FLOOR_COLORS.lightStudio : FLOOR_COLORS.darkStudio);
+      this.shadowFloorMat.opacity = isLightStudio ? 0.15 : 0.36;
+      this.contactShadowMat.opacity = isLightStudio ? 0.42 : 0.86;
+    }
   }
 
   triggerPowerUp() {
@@ -1290,6 +1316,7 @@ export class DigitalTwinScene {
   _animate() {
     if (this.disposed) return;
     this.rafId = window.requestAnimationFrame(() => this._animate());
+    this._hasAnimated = true;
 
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.getElapsedTime();
@@ -1337,76 +1364,145 @@ export class DigitalTwinScene {
         const glowEnv = Math.sin(this.powerUpProgress * Math.PI);
         const scaleRing = 0.92 + glowEnv * 0.45;
         this.powerUpRing.scale.set(scaleRing, scaleRing, 1);
-        this.powerUpMat.opacity = glowEnv * 0.92;
-        this.powerUpLight.intensity = glowEnv * 2.6;
+        this.powerUpMat.opacity = glowEnv * 0.90;
+        this.powerUpLight.intensity = glowEnv * 2.4;
       }
     }
 
-    // 3. Lerping Pencahayaan Studio & Reflektivitas Lantai setiap frame
+    // 3. Lerping Pencahayaan Studio Adaptif (Dark Carbon / Light Ceramic / LDR Night)
     const targetOffline = s.connected ? 0 : 1;
-    const targetDark = s.connected && s.darkActive ? 1 : 0;
-    this.smooth.offlineFactor = THREE.MathUtils.lerp(this.smooth.offlineFactor, targetOffline, dt * 3.8);
-    this.smooth.darkFactor = THREE.MathUtils.lerp(this.smooth.darkFactor, targetDark, dt * 3.2);
+    const isLdrNight = s.connected && s.darkActive && s.lOn;
+    const targetDark = isLdrNight ? 1 : 0;
+    const targetLightTheme = this.uiTheme === 'light' && !isLdrNight ? 1 : 0;
 
-    const lightLerp = 1 - Math.exp(-dt * 3.4);
-    const offlineMult = THREE.MathUtils.lerp(1.0, 0.80, this.smooth.offlineFactor);
+    const lightLerp = 1 - Math.exp(-dt * 3.8);
+    this.smooth.offlineFactor = THREE.MathUtils.lerp(this.smooth.offlineFactor, targetOffline, lightLerp);
+    this.smooth.darkFactor = THREE.MathUtils.lerp(this.smooth.darkFactor, targetDark, lightLerp);
+    this.smooth.lightThemeFactor = THREE.MathUtils.lerp(this.smooth.lightThemeFactor, targetLightTheme, lightLerp);
+
+    const lf = this.smooth.lightThemeFactor;
+    const df = this.smooth.darkFactor;
+    const offlineMult = THREE.MathUtils.lerp(1.0, 0.86, this.smooth.offlineFactor);
+
+    // Lantai & bayangan menyatu mulus dengan tema terang, gelap karbon, atau mode malam LDR
+    this._tempFloorColor.copy(FLOOR_COLORS.darkStudio).lerp(FLOOR_COLORS.lightStudio, lf);
+    if (df > 0.005) {
+      this._tempFloorColor.lerp(FLOOR_COLORS.nightStudio, df);
+    }
+    this.studioFloorMat.color.lerp(this._tempFloorColor, lightLerp);
+    this.studioFloorMat.roughness = THREE.MathUtils.lerp(
+      this.studioFloorMat.roughness,
+      THREE.MathUtils.lerp(lightPreset.floorRoughness, 0.62, lf),
+      lightLerp
+    );
+    this.studioFloorMat.metalness = THREE.MathUtils.lerp(
+      this.studioFloorMat.metalness,
+      THREE.MathUtils.lerp(0.18, 0.02, lf),
+      lightLerp
+    );
+    this.studioFloorMat.clearcoat = THREE.MathUtils.lerp(
+      this.studioFloorMat.clearcoat,
+      THREE.MathUtils.lerp(0.52, 0.10, lf),
+      lightLerp
+    );
+    this.studioFloorMat.opacity = THREE.MathUtils.lerp(
+      this.studioFloorMat.opacity,
+      THREE.MathUtils.lerp(0.94, 0.86, lf),
+      lightLerp
+    );
+
+    this.shadowFloorMat.opacity = THREE.MathUtils.lerp(
+      this.shadowFloorMat.opacity,
+      THREE.MathUtils.lerp(0.36, 0.14, lf),
+      lightLerp
+    );
+    this.contactShadowMat.opacity = THREE.MathUtils.lerp(
+      this.contactShadowMat.opacity,
+      THREE.MathUtils.lerp(0.84, 0.38, lf),
+      lightLerp
+    );
+
+    // Hemisphere sky/ground & key/fill/rim studio lighting
+    this._tempHemiSky.copy(HEMI_SKY_COLORS.dark).lerp(HEMI_SKY_COLORS.light, lf);
+    this._tempHemiGround.copy(HEMI_GROUND_COLORS.dark).lerp(HEMI_GROUND_COLORS.light, lf);
+    this.hemiLight.color.lerp(this._tempHemiSky, lightLerp);
+    this.hemiLight.groundColor.lerp(this._tempHemiGround, lightLerp);
 
     this.keyLight.color.lerp(lightPreset.keyColor, lightLerp);
     this.fillLight.color.lerp(lightPreset.fillColor, lightLerp);
     this.rimLight.color.lerp(lightPreset.rimColor, lightLerp);
 
-    this.keyLight.intensity = THREE.MathUtils.lerp(this.keyLight.intensity, lightPreset.keyInt * offlineMult, lightLerp);
-    this.fillLight.intensity = THREE.MathUtils.lerp(this.fillLight.intensity, lightPreset.fillInt * offlineMult, lightLerp);
-    this.rimLight.intensity = THREE.MathUtils.lerp(this.rimLight.intensity, lightPreset.rimInt * offlineMult, lightLerp);
-    this.hemiLight.intensity = THREE.MathUtils.lerp(this.hemiLight.intensity, lightPreset.hemiInt * offlineMult, lightLerp);
+    const lightBoostKey = THREE.MathUtils.lerp(1.0, 1.08, lf);
+    const lightBoostHemi = THREE.MathUtils.lerp(1.0, 1.42, lf);
+    const lightBoostEnv = THREE.MathUtils.lerp(1.0, 1.12, lf);
+
+    this.keyLight.intensity = THREE.MathUtils.lerp(
+      this.keyLight.intensity,
+      lightPreset.keyInt * offlineMult * lightBoostKey,
+      lightLerp
+    );
+    this.fillLight.intensity = THREE.MathUtils.lerp(
+      this.fillLight.intensity,
+      lightPreset.fillInt * offlineMult * lightBoostKey,
+      lightLerp
+    );
+    this.rimLight.intensity = THREE.MathUtils.lerp(
+      this.rimLight.intensity,
+      lightPreset.rimInt * offlineMult,
+      lightLerp
+    );
+    this.hemiLight.intensity = THREE.MathUtils.lerp(
+      this.hemiLight.intensity,
+      lightPreset.hemiInt * offlineMult * lightBoostHemi,
+      lightLerp
+    );
     this.scene.environmentIntensity = THREE.MathUtils.lerp(
       this.scene.environmentIntensity,
-      lightPreset.envInt * THREE.MathUtils.lerp(1.0, 0.84, this.smooth.offlineFactor),
+      lightPreset.envInt * THREE.MathUtils.lerp(1.0, 0.88, this.smooth.offlineFactor) * lightBoostEnv,
+      lightLerp
+    );
+    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(
+      this.renderer.toneMappingExposure,
+      THREE.MathUtils.lerp(1.10, 1.04, lf),
       lightLerp
     );
 
     const isObstacle = s.connected && s.obstacleActive && s.uOn;
     const isCritical = isObstacle && s.jarak < s.batasJarak * 0.5;
     const targetBounceColor = isCritical ? this._tempCriticalColor : lightPreset.bounceColor;
-    const targetBounceInt = s.connected ? lightPreset.bounceInt : 0.18;
+    const targetBounceInt = (s.connected ? lightPreset.bounceInt : 0.03) * THREE.MathUtils.lerp(1.0, 0.55, lf);
 
     this.accentBounceLight.color.lerp(targetBounceColor, lightLerp);
     this.accentBounceLight.intensity = THREE.MathUtils.lerp(this.accentBounceLight.intensity, targetBounceInt, lightLerp);
     this.accentBounceLight.position.lerp(lightPreset.bouncePos, lightLerp);
 
-    this.studioFloorMat.roughness = THREE.MathUtils.lerp(
-      this.studioFloorMat.roughness,
-      lightPreset.floorRoughness,
-      lightLerp
-    );
-
     // 4. LED Heartbeat Gagang & Recessed Status Bar
     if (s.connected) {
       const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.8);
-      this.heartbeatMat.color.setHex(0x30d158);
-      this.heartbeatMat.emissive.setHex(0x30d158);
-      this.heartbeatMat.emissiveIntensity = 0.65 + pulse * 1.7;
-      this.heartbeatLight.intensity = 0.22 + pulse * 0.56;
+      this.heartbeatMat.color.setHex(0x10b981);
+      this.heartbeatMat.emissive.setHex(0x10b981);
+      this.heartbeatMat.emissiveIntensity = 0.65 + pulse * 1.65;
+      this.heartbeatLight.intensity = 0.22 + pulse * 0.52;
 
       const statusBarHex = s.waterActive
-        ? 0xff453a
+        ? 0xf43f5e
         : s.obstacleActive
-        ? 0xff9f0a
+        ? 0xf59e0b
         : s.darkActive
-        ? 0xa5a3ff
-        : 0x2997ff;
+        ? 0xfbbf24
+        : 0x0ea5e9;
       this.recessedLedMat.emissive.setHex(statusBarHex);
       this.recessedLedMat.emissiveIntensity = 1.25 + pulse * 0.65;
     } else {
-      this.heartbeatMat.color.setHex(0x3a3a3c);
+      this.heartbeatMat.color.setHex(0x3f3f46);
       this.heartbeatMat.emissiveIntensity = 0.04;
       this.heartbeatLight.intensity = 0;
-      this.recessedLedMat.emissiveIntensity = 0.14;
+      this.recessedLedMat.emissiveIntensity = 0.12;
     }
 
     if (s.connected && s.buzzOn) {
       const blink = Math.sin(elapsed * (s.waterActive ? 20 : 11)) > 0 ? 1.85 : 0.18;
-      this.buzzerMat.emissive.setHex(s.waterActive ? 0xff453a : 0xff9f0a);
+      this.buzzerMat.emissive.setHex(s.waterActive ? 0xf43f5e : 0xf59e0b);
       this.buzzerMat.emissiveIntensity = blink;
     } else {
       this.buzzerMat.emissiveIntensity = 0;
@@ -1419,15 +1515,15 @@ export class DigitalTwinScene {
     const ledWorldPos = new THREE.Vector3();
     this.ledOrigin.getWorldPosition(ledWorldPos);
     this.ledSpotLight.position.copy(ledWorldPos);
-    this.ledSpotLight.intensity = this.smooth.ledPower * (s.darkActive ? 13.5 : 3.2);
+    this.ledSpotLight.intensity = this.smooth.ledPower * (s.darkActive ? 14.5 : 3.0);
     this.ledCoreMat.emissiveIntensity = this.smooth.ledPower * 4.8;
 
     this.volumetricCone.position.copy(ledWorldPos);
     this.volumetricCone.lookAt(this.ledSpotTarget.position);
     const beamDist = ledWorldPos.distanceTo(this.ledSpotTarget.position);
     this.volumetricCone.scale.set(1, 1, beamDist / 2.25);
-    this.volumetricConeMat.uniforms.uOpacity.value = this.smooth.ledPower * (s.darkActive ? 0.62 : 0.16);
-    this.floorLightPoolMat.opacity = this.smooth.ledPower * (s.darkActive ? 0.72 : 0.16);
+    this.volumetricConeMat.uniforms.uOpacity.value = this.smooth.ledPower * (s.darkActive ? 0.66 : 0.16);
+    this.floorLightPoolMat.opacity = this.smooth.ledPower * (s.darkActive ? 0.76 : 0.16);
 
     // 6. Gelombang Radar Ultrasonik & Bidang Halangan Hologram Proporsional
     const radarWorldPos = new THREE.Vector3();
@@ -1455,7 +1551,7 @@ export class DigitalTwinScene {
     const maxTravel = isObstacle
       ? Math.max(0.35, this.smooth.obstacleZ - radarWorldPos.z - 0.08)
       : 1.5;
-    const waveHex = isCritical ? 0xff3b30 : isObstacle ? 0xff9500 : 0x2997ff;
+    const waveHex = isCritical ? 0xf43f5e : isObstacle ? 0xf59e0b : 0x0ea5e9;
 
     this.radarWaves.forEach((w) => {
       if (!isScanning) {
@@ -1468,24 +1564,24 @@ export class DigitalTwinScene {
       w.mesh.scale.set(scale, scale, 1);
       w.mat.color.setHex(waveHex);
 
-      const peakAlpha = isObstacle ? 0.78 : 0.26;
+      const peakAlpha = isObstacle ? 0.80 : THREE.MathUtils.lerp(0.28, 0.36, lf);
       w.mat.opacity = Math.sin(p * Math.PI) * peakAlpha;
     });
 
     this.obstacleGroup.position.z = this.smooth.obstacleZ;
     this.obstacleGroup.visible = this.smooth.obstacleAlpha > 0.01;
-    const obsHex = isCritical ? 0xff3b30 : 0xff9500;
+    const obsHex = isCritical ? 0xf43f5e : 0xf59e0b;
     this.obstacleMat.color.setHex(obsHex);
     this.obstacleMat.emissive.setHex(obsHex);
-    this.obstacleEdgeMat.color.setHex(isCritical ? 0xff8a80 : 0xffcc66);
+    this.obstacleEdgeMat.color.setHex(isCritical ? 0xfda4af : 0xfde68a);
     this.obstacleFootMat.color.setHex(obsHex);
 
     const holoPulse = 0.86 + 0.14 * Math.sin(elapsed * (isCritical ? 12 : 6));
-    this.obstacleMat.opacity = this.smooth.obstacleAlpha * 0.28 * holoPulse;
-    this.obstacleEdgeMat.opacity = this.smooth.obstacleAlpha * 0.88;
+    this.obstacleMat.opacity = this.smooth.obstacleAlpha * THREE.MathUtils.lerp(0.28, 0.36, lf) * holoPulse;
+    this.obstacleEdgeMat.opacity = this.smooth.obstacleAlpha * 0.90;
     this.obstacleFootMat.opacity = this.smooth.obstacleAlpha * 0.32;
 
-    // 7. Efek Riak Genangan Air & Probe Warning LED (memantul natural di lantai reflektif)
+    // 7. Efek Riak Genangan Air & Probe Warning LED
     const isWater = s.connected && s.waterActive && s.wOn;
     this.smooth.waterAlpha = THREE.MathUtils.lerp(this.smooth.waterAlpha, isWater ? 1 : 0, dt * 5.2);
 
@@ -1495,13 +1591,13 @@ export class DigitalTwinScene {
     this.waterPuddleGroup.visible = this.smooth.waterAlpha > 0.01;
     const puddleScale = 0.56 + this.smooth.waterAlpha * (0.46 + waterStrength * 0.34);
     this.puddleDisc.scale.set(puddleScale, puddleScale, 1);
-    this.puddleDiscMat.opacity = this.smooth.waterAlpha * 0.54;
+    this.puddleDiscMat.opacity = this.smooth.waterAlpha * THREE.MathUtils.lerp(0.54, 0.62, lf);
 
     this.waterRipples.forEach((r) => {
       const p = (this.smooth.ripplePhase + r.offset) % 1;
       const scale = 0.65 + p * (4.4 + waterStrength * 1.35);
       r.mesh.scale.set(scale, scale, 1);
-      r.mat.opacity = this.smooth.waterAlpha * (1 - p) * 0.86;
+      r.mat.opacity = this.smooth.waterAlpha * (1 - p) * 0.84;
     });
 
     if (isWater) {
