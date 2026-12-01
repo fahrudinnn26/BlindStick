@@ -1,0 +1,344 @@
+/**
+ * charts.js — Grafik Telemetri Real-Time Bergaya Apple Health / Stocks
+ * Kurva mulus (smooth cubic Bezier), area gradient tipis, grid samar, dan tooltip hover bersih.
+ */
+
+export class TelemetryChart {
+  constructor(canvasEl, options = {}) {
+    this.canvas = canvasEl;
+    this.ctx = canvasEl ? canvasEl.getContext('2d') : null;
+    this.maxPoints = options.maxPoints || 48;
+    this.points = [];
+    this.visibility = { jarak: true, air: true, cahaya: true };
+    this.thresholds = { jarak: 40, air: 300, cahaya: 600 };
+    this.hoverIndex = -1;
+
+    if (this.canvas) {
+      this._bindEvents();
+      this._setupResizeObserver();
+      this.draw();
+    }
+  }
+
+  _bindEvents() {
+    this.canvas.addEventListener('mousemove', (e) => {
+      if (this.points.length < 2) return;
+      const rect = this.canvas.getBoundingClientRect();
+      const padLeft = 38;
+      const padRight = 16;
+      const plotW = Math.max(1, rect.width - padLeft - padRight);
+      const relX = e.clientX - rect.left - padLeft;
+      const ratio = Math.min(1, Math.max(0, relX / plotW));
+      const idx = Math.round(ratio * (this.points.length - 1));
+      if (idx !== this.hoverIndex) {
+        this.hoverIndex = idx;
+        this.draw();
+      }
+    });
+
+    this.canvas.addEventListener('mouseleave', () => {
+      if (this.hoverIndex !== -1) {
+        this.hoverIndex = -1;
+        this.draw();
+      }
+    });
+  }
+
+  _setupResizeObserver() {
+    const redraw = () => this.draw();
+    if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+      this.resizeObserver = new ResizeObserver(redraw);
+      this.resizeObserver.observe(this.canvas.parentElement);
+    }
+    window.addEventListener('resize', redraw);
+  }
+
+  pushPoint({ jarak, air, cahaya, timeLabel }) {
+    this.points.push({
+      jarak: Math.min(120, Math.max(0, Number(jarak) || 0)),
+      airScaled: Math.min(112, Math.max(0, (Number(air) || 0) / 9.2)),
+      cahayaScaled: Math.min(112, Math.max(0, (Number(cahaya) || 0) / 9.2)),
+      rawJarak: Number(jarak) || 0,
+      rawAir: Number(air) || 0,
+      rawCahaya: Number(cahaya) || 0,
+      timeLabel: timeLabel || '',
+    });
+
+    if (this.points.length > this.maxPoints) {
+      this.points.shift();
+    }
+    this.draw();
+  }
+
+  setVisibility({ jarak, air, cahaya }) {
+    this.visibility = {
+      jarak: Boolean(jarak),
+      air: Boolean(air),
+      cahaya: Boolean(cahaya),
+    };
+    this.draw();
+  }
+
+  setThresholds({ jarak, air, gelap }) {
+    this.thresholds = {
+      jarak: Number(jarak) || 40,
+      air: Number(air) || 300,
+      cahaya: Number(gelap) || 600,
+    };
+    this.draw();
+  }
+
+  clear() {
+    this.points.length = 0;
+    this.hoverIndex = -1;
+    this.draw();
+  }
+
+  _readTokens() {
+    const styles = window.getComputedStyle(document.documentElement);
+    return {
+      grid: styles.getPropertyValue('--chart-grid').trim() || 'rgba(0, 0, 0, 0.06)',
+      axis: styles.getPropertyValue('--chart-axis').trim() || '#86868B',
+      jarak: styles.getPropertyValue('--chart-jarak').trim() || '#0071E3',
+      air: styles.getPropertyValue('--chart-air').trim() || '#FF3B30',
+      cahaya: styles.getPropertyValue('--chart-cahaya').trim() || '#5856D6',
+      surface: styles.getPropertyValue('--bg-elevated').trim() || '#FFFFFF',
+      border: styles.getPropertyValue('--border-hairline').trim() || 'rgba(0,0,0,0.08)',
+      text: styles.getPropertyValue('--text-primary').trim() || '#1D1D1F',
+    };
+  }
+
+  /**
+   * Gambar kurva halus Catmull-Rom -> Cubic Bezier ala Apple Health
+   */
+  _traceSmoothPath(ctx, coords) {
+    if (coords.length < 2) return;
+    ctx.moveTo(coords[0].x, coords[0].y);
+    if (coords.length === 2) {
+      ctx.lineTo(coords[1].x, coords[1].y);
+      return;
+    }
+
+    for (let i = 0; i < coords.length - 1; i++) {
+      const p0 = coords[Math.max(0, i - 1)];
+      const p1 = coords[i];
+      const p2 = coords[i + 1];
+      const p3 = coords[Math.min(coords.length - 1, i + 2)];
+
+      const cp1x = p1.x + (p2.x - p0.x) / 6;
+      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp2x = p2.x - (p3.x - p1.x) / 6;
+      const cp2y = p2.y - (p3.y - p1.y) / 6;
+
+      ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+    }
+  }
+
+  draw() {
+    if (!this.canvas || !this.ctx) return;
+    const parent = this.canvas.parentElement;
+    const cssW = Math.max(parent ? parent.clientWidth : 600, 220);
+    const cssH = Math.max(parent ? parent.clientHeight : 260, 160);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    if (
+      this.canvas.width !== Math.round(cssW * dpr) ||
+      this.canvas.height !== Math.round(cssH * dpr)
+    ) {
+      this.canvas.width = Math.round(cssW * dpr);
+      this.canvas.height = Math.round(cssH * dpr);
+    }
+
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    const tokens = this._readTokens();
+    const pad = { top: 20, right: 16, bottom: 28, left: 38 };
+    const plotW = Math.max(10, cssW - pad.left - pad.right);
+    const plotH = Math.max(10, cssH - pad.top - pad.bottom);
+
+    // 1. Garis Grid Horizontal Sangat Samar (Apple Health minimal style)
+    ctx.font = '500 10.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    const ySteps = 4;
+    for (let i = 0; i <= ySteps; i++) {
+      const ratio = i / ySteps;
+      const y = pad.top + plotH - ratio * plotH;
+
+      ctx.strokeStyle = tokens.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, Math.round(y) + 0.5);
+      ctx.lineTo(pad.left + plotW, Math.round(y) + 0.5);
+      ctx.stroke();
+
+      ctx.fillStyle = tokens.axis;
+      ctx.fillText(String(Math.round(ratio * 120)), pad.left - 8, y);
+    }
+
+    if (this.points.length < 2) {
+      ctx.fillStyle = tokens.axis;
+      ctx.textAlign = 'center';
+      ctx.font = '500 13px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.fillText(
+        'Hubungkan perangkat atau aktifkan Mode Simulasi untuk melihat grafik real-time.',
+        pad.left + plotW / 2,
+        pad.top + plotH / 2
+      );
+      ctx.restore();
+      return;
+    }
+
+    const totalSlots = Math.max(this.points.length - 1, 1);
+    const getX = (idx) => pad.left + (idx / totalSlots) * plotW;
+    const getY = (val, maxVal) => {
+      const norm = Math.min(1, Math.max(0, val / maxVal));
+      return pad.top + plotH - norm * plotH;
+    };
+
+    // 2. Gambar Kurva Halus + Area Gradient Tipis
+    const drawSeries = (key, color, maxVal, fillAlpha) => {
+      const coords = this.points.map((pt, idx) => ({
+        x: getX(idx),
+        y: getY(pt[key], maxVal),
+      }));
+
+      // Area gradient halus
+      const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
+      grad.addColorStop(0, this._hexToRgba(color, fillAlpha));
+      grad.addColorStop(1, this._hexToRgba(color, 0.0));
+
+      ctx.beginPath();
+      ctx.moveTo(coords[0].x, pad.top + plotH);
+      ctx.lineTo(coords[0].x, coords[0].y);
+      this._traceSmoothPath(ctx, coords);
+      ctx.lineTo(coords[coords.length - 1].x, pad.top + plotH);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Garis kurva utama
+      ctx.beginPath();
+      this._traceSmoothPath(ctx, coords);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.25;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Titik live di ujung kanan dengan halo lembut
+      const last = coords[coords.length - 1];
+      ctx.beginPath();
+      ctx.fillStyle = this._hexToRgba(color, 0.22);
+      ctx.arc(last.x, last.y, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.fillStyle = color;
+      ctx.arc(last.x, last.y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    if (this.visibility.cahaya) drawSeries('cahayaScaled', tokens.cahaya, 120, 0.14);
+    if (this.visibility.air) drawSeries('airScaled', tokens.air, 120, 0.15);
+    if (this.visibility.jarak) drawSeries('jarak', tokens.jarak, 120, 0.18);
+
+    // 3. Label Waktu Minimalis di Sumbu X
+    ctx.fillStyle = tokens.axis;
+    ctx.font = '500 10.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    ctx.textBaseline = 'top';
+    const lastIdx = this.points.length - 1;
+    const midIdx = Math.floor(lastIdx / 2);
+
+    ctx.textAlign = 'left';
+    ctx.fillText(this.points[0].timeLabel || '', pad.left, pad.top + plotH + 9);
+    ctx.textAlign = 'center';
+    ctx.fillText(this.points[midIdx].timeLabel || '', getX(midIdx), pad.top + plotH + 9);
+    ctx.textAlign = 'right';
+    ctx.fillText(this.points[lastIdx].timeLabel || '', pad.left + plotW, pad.top + plotH + 9);
+
+    // 4. Hover Crosshair & Frosted Tooltip Card
+    if (this.hoverIndex >= 0 && this.hoverIndex < this.points.length) {
+      const pt = this.points[this.hoverIndex];
+      const hx = getX(this.hoverIndex);
+
+      ctx.save();
+      ctx.strokeStyle = tokens.border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(hx) + 0.5, pad.top);
+      ctx.lineTo(Math.round(hx) + 0.5, pad.top + plotH);
+      ctx.stroke();
+      ctx.restore();
+
+      const lines = [
+        pt.timeLabel || '--:--:--',
+        `Jarak: ${this.visibility.jarak ? pt.rawJarak + ' cm' : 'Off'}`,
+        `Air: ${this.visibility.air ? pt.rawAir + ' ADC' : 'Off'}`,
+        `Cahaya: ${this.visibility.cahaya ? pt.rawCahaya + ' ADC' : 'Off'}`,
+      ];
+
+      const boxW = 136;
+      const boxH = 80;
+      const boxX = hx + 12 + boxW > pad.left + plotW ? hx - boxW - 12 : hx + 12;
+      const boxY = pad.top + 8;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.14)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = tokens.surface;
+      this._roundRect(ctx, boxX, boxY, boxW, boxH, 12);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = tokens.border;
+      ctx.lineWidth = 1;
+      this._roundRect(ctx, boxX, boxY, boxW, boxH, 12);
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      lines.forEach((line, i) => {
+        ctx.fillStyle = i === 0 ? tokens.axis : tokens.text;
+        ctx.font =
+          i === 0
+            ? '600 10.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif'
+            : '500 11px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+        ctx.fillText(line, boxX + 11, boxY + 9 + i * 16);
+      });
+    }
+
+    ctx.restore();
+  }
+
+  _roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  _hexToRgba(color, alpha) {
+    if (!color.startsWith('#')) return `rgba(0, 113, 227, ${alpha})`;
+    let hex = color.slice(1);
+    if (hex.length === 3) {
+      hex = hex
+        .split('')
+        .map((c) => c + c)
+        .join('');
+    }
+    const int = parseInt(hex, 16);
+    const r = (int >> 16) & 255;
+    const g = (int >> 8) & 255;
+    const b = int & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+}

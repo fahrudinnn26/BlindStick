@@ -1,0 +1,255 @@
+/* ==========================================================================
+   Design Tokens — Apple Clean Light (Default) & Apple Pro Dark
+   Smart Blind Stick / Smart Flood Monitoring — Kelompok 3 PTI UNILA
+   ========================================================================== */
+
+:root {
+  /* Editorial Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', 'Helvetica Neue', sans-serif;
+  --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Geometry & Layout */
+  --nav-height: 52px;
+  --container-max: 1120px;
+
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-pill: 9999px;
+
+  /* Apple Motion Curves */
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-fast: 180ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-base: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Z-Index Scale */
+  --z-nav: 50;
+  --z-hud: 12;
+  --z-dropdown: 60;
+  --z-modal: 100;
+}
+
+/* ==========================================================================
+   Apple Clean Light Theme (Default)
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-page: #FFFFFF;
+  --bg-page-alt: #FBFBFD;
+  --bg-bento: #F5F5F7;
+  --bg-bento-hover: #EFEFF2;
+  --bg-elevated: #FFFFFF;
+  --bg-input: #FFFFFF;
+  --bg-grouped: #FFFFFF;
+  --bg-nav: rgba(255, 255, 255, 0.72);
+  --bg-glass: rgba(255, 255, 255, 0.78);
+  --bg-island: rgba(29, 29, 31, 0.86);
+  --bg-modal-backdrop: rgba(0, 0, 0, 0.36);
+  --bg-stage-start: #F5F5F7;
+  --bg-stage-end: #EAEAEE;
+  --bg-track: rgba(0, 0, 0, 0.08);
+  --bg-switch-off: rgba(120, 120, 128, 0.24);
+
+  --border-nav: rgba(0, 0, 0, 0.06);
+  --border-bento: rgba(0, 0, 0, 0.04);
+  --border-hairline: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.14);
+
+  --text-primary: #1D1D1F;
+  --text-secondary: #6E6E73;
+  --text-tertiary: #86868B;
+  --text-island: #F5F5F7;
+
+  /* Apple Blue Accent */
+  --accent: #0071E3;
+  --accent-hover: #0077ED;
+  --accent-soft: rgba(0, 113, 227, 0.10);
+  --accent-border: rgba(0, 113, 227, 0.24);
+
+  /* Apple HIG Semantic System Colors */
+  --sys-green: #34C759;
+  --sys-green-text: #1A7F37;
+  --sys-green-soft: rgba(52, 199, 89, 0.13);
+
+  --sys-orange: #FF9500;
+  --sys-orange-text: #B25E00;
+  --sys-orange-soft: rgba(255, 149, 0, 0.14);
+
+  --sys-red: #FF3B30;
+  --sys-red-text: #C81E1E;
+  --sys-red-soft: rgba(255, 59, 48, 0.12);
+
+  --sys-indigo: #5856D6;
+  --sys-indigo-text: #3B39B2;
+  --sys-indigo-soft: rgba(88, 86, 214, 0.12);
+
+  /* Chart Series Tokens (Apple Health / Stocks Palette) */
+  --chart-grid: rgba(0, 0, 0, 0.055);
+  --chart-axis: #86868B;
+  --chart-jarak: #0071E3;
+  --chart-air: #FF3B30;
+  --chart-cahaya: #5856D6;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-segment: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+  --shadow-glass: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.18), 0 2px 10px rgba(0, 0, 0, 0.06);
+  --focus-ring: 0 0 0 3.5px rgba(0, 113, 227, 0.24);
+}
+
+/* ==========================================================================
+   Apple Pro Dark Theme
+   ========================================================================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-page: #000000;
+  --bg-page-alt: #050507;
+  --bg-bento: #161617;
+  --bg-bento-hover: #1D1D1F;
+  --bg-elevated: #1D1D1F;
+  --bg-input: #1D1D1F;
+  --bg-grouped: #1C1C1E;
+  --bg-nav: rgba(18, 18, 20, 0.72);
+  --bg-glass: rgba(29, 29, 31, 0.76);
+  --bg-island: rgba(28, 28, 30, 0.88);
+  --bg-modal-backdrop: rgba(0, 0, 0, 0.65);
+  --bg-stage-start: #141416;
+  --bg-stage-end: #08080A;
+  --bg-track: rgba(255, 255, 255, 0.10);
+  --bg-switch-off: rgba(120, 120, 128, 0.36);
+
+  --border-nav: rgba(255, 255, 255, 0.08);
+  --border-bento: rgba(255, 255, 255, 0.06);
+  --border-hairline: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  --text-primary: #F5F5F7;
+  --text-secondary: #86868B;
+  --text-tertiary: #6E6E73;
+  --text-island: #F5F5F7;
+
+  /* Apple Pro Blue Accent */
+  --accent: #2997FF;
+  --accent-hover: #47A6FF;
+  --accent-soft: rgba(41, 151, 255, 0.15);
+  --accent-border: rgba(41, 151, 255, 0.34);
+
+  /* Apple HIG Dark Semantic Colors */
+  --sys-green: #30D158;
+  --sys-green-text: #30D158;
+  --sys-green-soft: rgba(48, 209, 88, 0.16);
+
+  --sys-orange: #FF9F0A;
+  --sys-orange-text: #FF9F0A;
+  --sys-orange-soft: rgba(255, 159, 10, 0.16);
+
+  --sys-red: #FF453A;
+  --sys-red-text: #FF6961;
+  --sys-red-soft: rgba(255, 69, 58, 0.16);
+
+  --sys-indigo: #5E5CE6;
+  --sys-indigo-text: #9E9CFF;
+  --sys-indigo-soft: rgba(94, 92, 230, 0.18);
+
+  /* Chart Series Tokens */
+  --chart-grid: rgba(255, 255, 255, 0.065);
+  --chart-axis: #86868B;
+  --chart-jarak: #2997FF;
+  --chart-air: #FF453A;
+  --chart-cahaya: #9E9CFF;
+
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.3);
+  --shadow-segment: 0 2px 10px rgba(0, 0, 0, 0.45);
+  --shadow-glass: 0 10px 28px rgba(0, 0, 0, 0.48);
+  --shadow-modal: 0 32px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --focus-ring: 0 0 0 3.5px rgba(41, 151, 255, 0.30);
+}
+
+/* ==========================================================================
+   Base Reset & Smooth Scrolling
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav-height) + 24px);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.47;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+  transition: background-color 260ms ease, color 260ms ease;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Monospace strictly restricted to raw stream & MQTT topic/broker codes */
+.mono-raw,
+code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scroll-Reveal Motion */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 640ms var(--ease-apple), transform 640ms var(--ease-apple);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Subtle Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-pill);
+}
