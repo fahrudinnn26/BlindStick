@@ -11,11 +11,11 @@
 export const TEAM_MEMBERS = [
   {
     id: 'anggota-1',
-    name: 'Muhammad Fahrudin',
+    name: 'M.Fahrudin',
     npm: '2413025036',
     role: 'IoT & Web Developer',
     accent: 'violet',
-    photo: './assets/team/anggota-1.jpg',
+    photo: './assets/team/anggota-1.jpeg',
     avatarGradient: 'linear-gradient(135deg, #5B21B6 0%, #8B5CF6 52%, #A78BFA 100%)',
     shortContribution:
       'Merancang arsitektur web dashboard, integrasi Web Serial & MQTT, serta visualisasi 3D interaktif.',
@@ -33,11 +33,11 @@ export const TEAM_MEMBERS = [
   },
   {
     id: 'anggota-2',
-    name: 'Nama Anggota 2',
-    npm: '2413025002',
+    name: 'Fida Enjellia Anggoroning Ayu',
+    npm: '2413025034',
     role: 'Hardware & Rangkaian',
     accent: 'sky',
-    photo: './assets/team/anggota-2.jpg',
+    photo: './assets/team/anggota-2.jpeg',
     avatarGradient: 'linear-gradient(135deg, #075985 0%, #0EA5E9 52%, #38BDF8 100%)',
     shortContribution:
       'Menyusun rangkaian sensor ultrasonik, sensor air, LDR, buzzer, dan penempatan komponen pada tongkat.',
@@ -55,11 +55,11 @@ export const TEAM_MEMBERS = [
   },
   {
     id: 'anggota-3',
-    name: 'Nama Anggota 3',
-    npm: '2413025003',
+    name: 'Tiara Dwi Priliantika',
+    npm: '2413025060',
     role: 'Firmware Arduino',
     accent: 'amber',
-    photo: './assets/team/anggota-3.jpg',
+    photo: './assets/team/anggota-3.jpeg',
     avatarGradient: 'linear-gradient(135deg, #92400E 0%, #F59E0B 52%, #FBBF24 100%)',
     shortContribution:
       'Mengembangkan program mikrokontroler Arduino untuk pembacaan sensor cepat dan kontrol alarm dua arah.',
@@ -77,11 +77,11 @@ export const TEAM_MEMBERS = [
   },
   {
     id: 'anggota-4',
-    name: 'Nama Anggota 4',
-    npm: '2413025004',
+    name: 'siti nur aida',
+    npm: '2413025016',
     role: 'UI/UX & Dokumentasi',
     accent: 'coral',
-    photo: './assets/team/anggota-4.jpg',
+    photo: './assets/team/anggota-4.jpeg',
     avatarGradient: 'linear-gradient(135deg, #9F1239 0%, #F43F5E 52%, #FB7185 100%)',
     shortContribution:
       'Menyusun desain tampilan antarmuka, keterbacaan informasi, serta dokumentasi laporan proyek.',
@@ -99,11 +99,11 @@ export const TEAM_MEMBERS = [
   },
   {
     id: 'anggota-5',
-    name: 'Nama Anggota 5',
-    npm: '2413025005',
+    name: 'Fatih Fairuz Naadhir',
+    npm: '2413025070',
     role: 'Pengujian & Kalibrasi',
     accent: 'emerald',
-    photo: './assets/team/anggota-5.jpg',
+    photo: './assets/team/anggota-5.jpeg',
     avatarGradient: 'linear-gradient(135deg, #065F46 0%, #10B981 52%, #34D399 100%)',
     shortContribution:
       'Menguji akurasi jarak ultrasonik, sensitivitas genangan air, serta ambang gelap sensor LDR.',
@@ -121,11 +121,11 @@ export const TEAM_MEMBERS = [
   },
   {
     id: 'anggota-6',
-    name: 'Nama Anggota 6',
-    npm: '2413025006',
+    name: 'Naufal Yudhistira',
+    npm: '2413025010',
     role: 'Integrasi Sistem',
     accent: 'teal',
-    photo: './assets/team/anggota-6.jpg',
+    photo: './assets/team/anggota-6.jpeg',
     avatarGradient: 'linear-gradient(135deg, #115E59 0%, #14B8A6 52%, #2DD4BF 100%)',
     shortContribution:
       'Menghubungkan Python Bridge, broker MQTT, serta pengiriman peringatan otomatis ke WhatsApp & Telegram.',
