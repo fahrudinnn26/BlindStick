@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Smart Blind Stick Brand Logo">
+  <defs>
+    <!-- Deep Sapphire-Obsidian Jewel Container (crisp in Dark & Light themes) -->
+    <linearGradient id="sbsBg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3F6E" />
+      <stop offset="48%" stop-color="#0E1D38" />
+      <stop offset="100%" stop-color="#070C17" />
+    </linearGradient>
+
+    <!-- Specular Top-Left Rim Lighting -->
+    <linearGradient id="sbsRim" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="42%" stop-color="#7DD3FC" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.08" />
+    </linearGradient>
+
+    <!-- Brushed Titanium Cane Shaft -->
+    <linearGradient id="sbsShaft" x1="25" y1="24" x2="18" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="68%" stop-color="#E2E8F0" />
+      <stop offset="100%" stop-color="#94A3B8" />
+    </linearGradient>
+
+    <!-- Precision Ultrasonic Arcs -->
+    <linearGradient id="sbsWave" x1="36" y1="18" x2="48" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BAE6FD" />
+      <stop offset="50%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+
+    <!-- Luminous Optical Sensor Beacon Halo -->
+    <radialGradient id="sbsBeaconHalo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98" />
+      <stop offset="35%" stop-color="#38BDF8" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Rounded Squircle Emblem -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#sbsBg)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#sbsRim)" stroke-width="1.5" />
+
+  <!-- Minimalist Ergonomic Grip Handle -->
+  <line
+    x1="27.5"
+    y1="13.2"
+    x2="25.3"
+    y2="21.6"
+    stroke="#FFFFFF"
+    stroke-width="5.2"
+    stroke-linecap="round"
+  />
+
+  <!-- Precision Brushed Titanium Shaft -->
+  <line
+    x1="24.2"
+    y1="26.0"
+    x2="18.6"
+    y2="49.5"
+    stroke="url(#sbsShaft)"
+    stroke-width="3.1"
+    stroke-linecap="round"
+  />
+
+  <!-- Anodized Safety Lower Band -->
+  <line
+    x1="20.2"
+    y1="42.8"
+    x2="18.6"
+    y2="49.5"
+    stroke="#FF453A"
+    stroke-width="3.1"
+    stroke-linecap="round"
+  />
+
+  <!-- Glowing Optical Beacon Point -->
+  <circle cx="28.8" cy="30.5" r="8.6" fill="url(#sbsBeaconHalo)" />
+  <circle cx="28.8" cy="30.5" r="3.1" fill="#E0F2FE" />
+  <circle cx="28.8" cy="30.5" r="1.45" fill="#FFFFFF" />
+
+  <!-- Two Concentric Ultrasonic Wave Arcs -->
+  <path
+    d="M36.84 24.22 A10.2 10.2 0 0 1 36.84 36.78"
+    stroke="url(#sbsWave)"
+    stroke-width="2.65"
+    stroke-linecap="round"
+    opacity="0.96"
+  />
+  <path
+    d="M41.67 19.70 A16.8 16.8 0 0 1 41.67 41.30"
+    stroke="url(#sbsWave)"
+    stroke-width="2.55"
+    stroke-linecap="round"
+    opacity="0.58"
+  />
+</svg>

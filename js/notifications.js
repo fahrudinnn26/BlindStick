@@ -3,7 +3,7 @@
  * Lengkap dengan penyimpanan localStorage, tes kirim manual, dan cooldown anti-spam.
  */
 
-import { PRESENTATION_THEMES, STORAGE_KEYS, storage } from './config.js';
+import { PRODUCT_INFO, STORAGE_KEYS, storage } from './config.js';
 
 export class NotificationGateway {
   constructor(callbacks = {}) {
@@ -156,13 +156,13 @@ export class NotificationGateway {
     }
   }
 
-  async testWhatsApp(themeMode, tokenOverride, targetOverride) {
-    const modeLabel = (PRESENTATION_THEMES[themeMode] || PRESENTATION_THEMES.stick).modeLabel;
+  async testWhatsApp(tokenOverride, targetOverride) {
+    const productName = PRODUCT_INFO.name;
     const msg =
-      `[TES KONEKSI IoT BERHASIL]\n` +
-      `Perangkat: ${modeLabel}\n` +
+      `[TES KONEKSI ${productName.toUpperCase()} BERHASIL]\n` +
+      `Perangkat: ${productName}\n` +
       `Gateway: Fonnte WhatsApp API\n` +
-      `Kelompok 3 - PTI Universitas Lampung`;
+      `Kelompok 3 — Pendidikan Teknologi Informasi, Universitas Lampung`;
 
     return this.sendWhatsAppFonnte(msg, {
       tokenOverride,
@@ -171,12 +171,12 @@ export class NotificationGateway {
     });
   }
 
-  async testTelegram(themeMode, tokenOverride, chatIdOverride) {
-    const modeLabel = (PRESENTATION_THEMES[themeMode] || PRESENTATION_THEMES.stick).modeLabel;
+  async testTelegram(tokenOverride, chatIdOverride) {
+    const productName = PRODUCT_INFO.name;
     const msg =
-      `<b>[TES KONEKSI IoT BERHASIL]</b>\n` +
-      `Perangkat: <b>${modeLabel}</b>\n` +
-      `Kelompok 3 - PTI Universitas Lampung`;
+      `<b>[TES KONEKSI ${productName.toUpperCase()} BERHASIL]</b>\n` +
+      `Perangkat: <b>${productName}</b>\n` +
+      `Kelompok 3 — Pendidikan Teknologi Informasi, Universitas Lampung`;
 
     return this.sendTelegram(msg, {
       tokenOverride,
@@ -188,7 +188,7 @@ export class NotificationGateway {
   /**
    * Kirim notifikasi otomatis dengan proteksi cooldown anti-spam
    */
-  maybeSendAutoAlert({ stateKey, labelStatus, jarak, air, cahaya, timeStr, themeMode, nowMs = Date.now() }) {
+  maybeSendAutoAlert({ stateKey, labelStatus, jarak, air, cahaya, timeStr, nowMs = Date.now() }) {
     if (!this.config.autoEnabled) return false;
     if (stateKey !== 'danger' && stateKey !== 'warn') return false;
 
@@ -197,12 +197,12 @@ export class NotificationGateway {
 
     this.lastNotifSent = nowMs;
 
-    const modeLabel = (PRESENTATION_THEMES[themeMode] || PRESENTATION_THEMES.stick).modeLabel;
+    const productName = PRODUCT_INFO.name;
     const channel = this.config.channel;
 
     if (channel === 'wa' || channel === 'both') {
       const waMsg =
-        `[PERINGATAN IoT — ${modeLabel}]\n` +
+        `[PERINGATAN NAVIGASI — ${productName}]\n` +
         `Status: ${labelStatus}\n` +
         `- Jarak Ultrasonik: ${jarak} cm\n` +
         `- Sensor Air: ${air}\n` +
@@ -213,12 +213,12 @@ export class NotificationGateway {
 
     if (channel === 'tg' || channel === 'both') {
       const tgMsg =
-        `<b>[PERINGATAN IoT — ${modeLabel}]</b>\n` +
+        `<b>[PERINGATAN NAVIGASI — ${productName}]</b>\n` +
         `Status: <b>${labelStatus}</b>\n` +
         `Jarak Ultrasonik: <b>${jarak} cm</b>\n` +
         `Sensor Air: <b>${air}</b>\n` +
         `Cahaya LDR: <b>${cahaya}</b>\n` +
-        `Waktu: ${timeStr} WIB`;
+        `Waktu: <b>${timeStr} WIB</b>`;
       this.sendTelegram(tgMsg, { isManualTest: false });
     }
 

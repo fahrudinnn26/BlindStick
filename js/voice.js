@@ -264,28 +264,15 @@ export class VoiceAssistant {
     });
   }
 
-  getScript(stateKey, jarak, themeMode = 'stick') {
-    if (themeMode === 'flood') {
-      if (stateKey === 'danger') {
-        return 'Peringatan bahaya. Terdeteksi luapan atau genangan air tinggi.';
-      }
-      if (stateKey === 'warn') {
-        return `Perhatian. Permukaan air meningkat, berjarak ${jarak} sentimeter dari sensor.`;
-      }
-      if (stateKey === 'dark') {
-        return 'Suasana gelap terdeteksi. Mengaktifkan lampu LED indikator.';
-      }
-      return 'Kondisi pemantauan kembali aman.';
-    }
-
+  getScript(stateKey, jarak) {
     if (stateKey === 'danger') {
       return 'Peringatan. Ada genangan air di depan.';
     }
     if (stateKey === 'warn') {
-      return `Perhatian. Sensor terdeteksi suatu halangan atau benda di depan, berjarak ${jarak} sentimeter.`;
+      return `Perhatian. Sensor mendeteksi halangan di depan, berjarak ${jarak} sentimeter.`;
     }
     if (stateKey === 'dark') {
-      return 'Suasana gelap terdeteksi. Mengaktifkan lampu LED karena suasana gelap.';
+      return 'Suasana gelap terdeteksi. Mengaktifkan lampu LED indikator.';
     }
     return 'Jalur kembali aman.';
   }
@@ -327,7 +314,7 @@ export class VoiceAssistant {
   /**
    * Tangani pembacaan status prioritas sensor dengan anti-spam ketat untuk mode gelap
    */
-  handleState({ stateKey, jarak, themeMode = 'stick', nowMs = Date.now() }) {
+  handleState({ stateKey, jarak, nowMs = Date.now() }) {
     if (!this.enabled) {
       this._emitDarkGuard(nowMs);
       return;
@@ -340,7 +327,7 @@ export class VoiceAssistant {
       if (stateChanged || (nowMs - this.lastAlertVoiceTime >= cooldownMs && !this.isSpeaking())) {
         this.lastAlertVoiceTime = nowMs;
         this.lastVoiceState = stateKey;
-        this.speak(this.getScript(stateKey, jarak, themeMode), stateChanged);
+        this.speak(this.getScript(stateKey, jarak), stateChanged);
       }
       this._emitDarkGuard(nowMs);
       return;
@@ -365,7 +352,7 @@ export class VoiceAssistant {
         this.lastDarkVoiceTime = nowMs;
         this.lastVoiceState = 'dark';
         const interrupt = stateChanged && this.darkSpeechCount === 1;
-        this.speak(this.getScript('dark', jarak, themeMode), interrupt);
+        this.speak(this.getScript('dark', jarak), interrupt);
       } else {
         this.lastVoiceState = 'dark';
       }
@@ -377,7 +364,7 @@ export class VoiceAssistant {
     if (stateKey === 'safe') {
       if (stateChanged && this.lastVoiceState !== '') {
         this.lastVoiceState = 'safe';
-        this.speak(this.getScript('safe', jarak, themeMode), false);
+        this.speak(this.getScript('safe', jarak), false);
       } else {
         this.lastVoiceState = 'safe';
       }
@@ -385,9 +372,9 @@ export class VoiceAssistant {
     }
   }
 
-  testSpeech(stateKey, themeMode = 'stick') {
+  testSpeech(stateKey) {
     this.enabled = true;
     const sampleDist = stateKey === 'warn' ? 25 : stateKey === 'danger' ? 50 : 80;
-    this.speak(this.getScript(stateKey, sampleDist, themeMode), true);
+    this.speak(this.getScript(stateKey, sampleDist), true);
   }
 }

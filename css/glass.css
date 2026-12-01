@@ -1,0 +1,406 @@
+/* ==========================================================================
+   Liquid Glass Material System — Inspired by Apple Liquid Glass / visionOS
+   Layered Translucent Glass, Ambient Mesh Refraction, Specular Rim Lighting
+   & Interactive Cursor-Following Sheen (Calibrated for Dark & Light Themes)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Living Ambient Mesh Aura Layer (Refraction source behind Liquid Glass)
+   -------------------------------------------------------------------------- */
+.ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-ambient);
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 0%, var(--bg-page-alt) 0%, var(--bg-page) 78%);
+  transition: background 600ms var(--ease-apple);
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(110px);
+  opacity: 0.9;
+  will-change: transform, background-color, opacity;
+  transition: background-color 900ms var(--ease-apple), opacity 700ms ease;
+}
+
+.ambient-orb-a {
+  width: min(62vw, 760px);
+  height: min(62vw, 760px);
+  top: -18%;
+  left: -8%;
+  background: var(--ambient-orb-1);
+}
+
+.ambient-orb-b {
+  width: min(54vw, 660px);
+  height: min(54vw, 660px);
+  top: 22%;
+  right: -12%;
+  background: var(--ambient-orb-2);
+}
+
+.ambient-orb-c {
+  width: min(56vw, 680px);
+  height: min(56vw, 680px);
+  bottom: -24%;
+  left: 26%;
+  background: var(--ambient-orb-3);
+}
+
+/* Subtle state-reactive refraction tints (calm & editorial, never neon) */
+body.mood-warn .ambient-orb-a {
+  background: rgba(255, 159, 10, 0.24);
+}
+body.mood-danger .ambient-orb-a {
+  background: rgba(255, 69, 58, 0.24);
+}
+body.mood-danger .ambient-orb-c {
+  background: rgba(14, 165, 233, 0.22);
+}
+body.mood-dark .ambient-orb-a {
+  background: rgba(94, 92, 230, 0.28);
+}
+body.mood-dark .ambient-orb-b {
+  background: rgba(56, 72, 168, 0.26);
+}
+body.mood-safe .ambient-orb-c {
+  background: rgba(48, 209, 88, 0.16);
+}
+
+[data-theme="light"] body.mood-warn .ambient-orb-a,
+body[data-theme="light"].mood-warn .ambient-orb-a {
+  background: rgba(255, 149, 0, 0.16);
+}
+[data-theme="light"] body.mood-danger .ambient-orb-a {
+  background: rgba(255, 59, 48, 0.15);
+}
+[data-theme="light"] body.mood-dark .ambient-orb-a {
+  background: rgba(88, 86, 214, 0.18);
+}
+
+/* Keep content cleanly above ambient canvas */
+.hero-section,
+.page-main,
+.apple-footer {
+  position: relative;
+  z-index: var(--z-content);
+}
+
+/* --------------------------------------------------------------------------
+   Liquid Glass Core Material Primitives
+   -------------------------------------------------------------------------- */
+.glass-surface,
+.sensor-bento,
+.bento-card,
+.sim-bento,
+.macos-segmented,
+.conn-option-card {
+  position: relative;
+  background: var(--glass-surface);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid transparent;
+  box-shadow: var(--glass-rim-shadow), var(--shadow-glass-card);
+  isolation: isolate;
+}
+
+/* Ultra-fine diagonal specular gradient border rim (visionOS curved-glass edge) */
+.glass-surface::before,
+.sensor-bento::before,
+.bento-card::before,
+.sim-bento::before,
+.macos-segmented::before,
+.modal-sheet::before,
+.conn-option-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--glass-border-grad);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* --------------------------------------------------------------------------
+   Interactive Cursor-Following Glass Sheen (--mx, --my from js/motion.js)
+   -------------------------------------------------------------------------- */
+.sensor-bento::after,
+.bento-card::after,
+.sim-bento::after,
+.modal-sheet::after,
+.conn-option-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      380px circle at var(--mx, 50%) var(--my, 0%),
+      var(--glass-sheen-color) 0%,
+      var(--glass-sheen-accent) 34%,
+      transparent 68%
+    );
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 340ms var(--ease-apple);
+}
+
+.sensor-bento:hover::after,
+.bento-card:hover::after,
+.sim-bento:hover::after,
+.modal-sheet:hover::after,
+.conn-option-card:hover::after {
+  opacity: 1;
+}
+
+/* Ensure direct children render crisply above sheen overlay */
+.sensor-bento > *,
+.bento-card > *,
+.sim-bento > *,
+.modal-sheet > *,
+.conn-option-card > * {
+  position: relative;
+  z-index: 3;
+}
+
+/* --------------------------------------------------------------------------
+   Liquid Glass Navbar & Mobile Sheet
+   -------------------------------------------------------------------------- */
+.apple-nav {
+  background: var(--bg-nav);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border-bottom: 1px solid var(--border-nav);
+  box-shadow:
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
+    0 1px 0 0 rgba(0, 0, 0, 0.04);
+  transition: background-color 280ms var(--ease-apple), box-shadow 280ms var(--ease-apple), border-color 280ms ease;
+}
+
+.apple-nav.is-scrolled {
+  background: var(--bg-nav-scrolled);
+  box-shadow:
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.10),
+    0 10px 30px -10px rgba(0, 0, 0, 0.24);
+}
+
+[data-theme="light"] .apple-nav.is-scrolled {
+  box-shadow:
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.90),
+    0 10px 28px -12px rgba(15, 23, 42, 0.12);
+}
+
+.mobile-nav-sheet {
+  background: var(--bg-nav-scrolled);
+  backdrop-filter: blur(32px) saturate(195%);
+  -webkit-backdrop-filter: blur(32px) saturate(195%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 20px 48px rgba(0, 0, 0, 0.28);
+}
+
+/* --------------------------------------------------------------------------
+   3D Hero Stage Bezel, Dynamic Island & VisionOS Floating Capsules
+   -------------------------------------------------------------------------- */
+.hero-stage {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
+    0 28px 72px -18px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] .hero-stage {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
+    0 28px 68px -20px rgba(15, 23, 42, 0.28),
+    0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+.dynamic-island {
+  background: var(--bg-island);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
+    0 14px 36px rgba(0, 0, 0, 0.34);
+}
+
+.dynamic-island.state-safe {
+  border-color: rgba(48, 209, 88, 0.30);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 0 rgba(48, 209, 88, 0.14),
+    0 14px 36px rgba(0, 0, 0, 0.34),
+    0 0 28px -6px rgba(48, 209, 88, 0.28);
+}
+
+.dynamic-island.state-warn {
+  border-color: rgba(255, 159, 10, 0.38);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 0 rgba(255, 159, 10, 0.16),
+    0 14px 36px rgba(0, 0, 0, 0.36),
+    0 0 30px -6px rgba(255, 159, 10, 0.34);
+}
+
+.dynamic-island.state-danger {
+  border-color: rgba(255, 69, 58, 0.44);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 0 rgba(255, 69, 58, 0.18),
+    0 14px 36px rgba(0, 0, 0, 0.40),
+    0 0 34px -6px rgba(255, 69, 58, 0.42);
+}
+
+.dynamic-island.state-dark {
+  border-color: rgba(158, 156, 255, 0.38);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 0 rgba(158, 156, 255, 0.18),
+    0 14px 36px rgba(0, 0, 0, 0.40),
+    0 0 32px -6px rgba(158, 156, 255, 0.36);
+}
+
+/* Stage bottom floating controls — calibrated for the dark studio showcase */
+.glass-capsule,
+.stage-ctrl-group {
+  background: rgba(20, 23, 31, 0.62);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px rgba(0, 0, 0, 0.34);
+  color: #F5F5F7;
+}
+
+.stage-hint-text {
+  color: rgba(245, 245, 247, 0.62);
+}
+
+.stage-ctrl-btn {
+  color: rgba(245, 245, 247, 0.90);
+}
+
+.stage-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+
+/* --------------------------------------------------------------------------
+   Liquid Glass Modal Sheet (Hubungkan Perangkat)
+   -------------------------------------------------------------------------- */
+.modal-backdrop {
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+
+.modal-sheet {
+  position: relative;
+  background: var(--glass-surface-strong);
+  backdrop-filter: blur(34px) saturate(200%);
+  -webkit-backdrop-filter: blur(34px) saturate(200%);
+  border: 1px solid transparent;
+  box-shadow: var(--glass-rim-strong), var(--shadow-modal);
+  isolation: isolate;
+}
+
+.conn-option-card {
+  box-shadow: var(--glass-rim-shadow), var(--shadow-sm);
+}
+
+/* --------------------------------------------------------------------------
+   Recessed Inner Glass Tiles (Inside Bento Cards)
+   -------------------------------------------------------------------------- */
+.sim-slider-tile,
+.health-chart-wrap,
+.raw-stream-strip,
+.voice-live-pill,
+.dark-guard-card,
+.settings-group,
+.status-note,
+.activity-table-wrap,
+.sub-segmented {
+  background: var(--bg-grouped);
+  border: 1px solid var(--border-bento);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .sim-slider-tile,
+[data-theme="light"] .health-chart-wrap,
+[data-theme="light"] .raw-stream-strip,
+[data-theme="light"] .voice-live-pill,
+[data-theme="light"] .dark-guard-card,
+[data-theme="light"] .settings-group,
+[data-theme="light"] .status-note,
+[data-theme="light"] .activity-table-wrap,
+[data-theme="light"] .sub-segmented {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
+    0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+/* Liquid Glass Pill Badges & Actuator Chips */
+.nav-conn-indicator,
+.actuator-pill,
+.btn-theme-icon {
+  background: var(--glass-surface);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--glass-rim-shadow);
+}
+
+/* Liquid Glass Segmented Control Sliding Pill */
+.macos-segmented {
+  padding: 5px;
+  border-radius: 16px;
+}
+
+.seg-indicator {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  height: calc(100% - 10px);
+  border-radius: 11px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-segment);
+  pointer-events: none;
+  z-index: 1;
+  transition: transform 340ms var(--ease-apple), width 340ms var(--ease-apple), opacity 200ms ease;
+}
+
+.seg-btn {
+  position: relative;
+  z-index: 2;
+}
+
+.macos-segmented.has-indicator .seg-btn.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Translucent Academic Footer */
+.apple-footer {
+  background: var(--bg-nav);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-top: 1px solid var(--border-nav);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}

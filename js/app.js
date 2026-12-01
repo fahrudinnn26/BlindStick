@@ -1,5 +1,5 @@
 /**
- * app.js — Controller Utama Flagship IoT Dashboard (Apple.com + Bento Grid)
+ * app.js — Controller Utama Smart Blind Stick Dashboard (Apple Liquid Glass)
  * Mempertahankan 100% fitur koneksi USB/MQTT/Simulasi, 3D PBR Digital Twin,
  * Suara AI Anti-Spam Mode Gelap + Histeresis LDR, Gateway WA/Telegram,
  * Kontrol 2 Arah USB, Kalibrasi, Floating Pin A0, dan Log Export CSV.
@@ -8,7 +8,7 @@
 import {
   DEFAULT_THRESHOLDS,
   MQTT_CONFIG,
-  PRESENTATION_THEMES,
+  PRODUCT_INFO,
   STORAGE_KEYS,
   storage,
 } from './config.js';
@@ -17,6 +17,14 @@ import { NotificationGateway } from './notifications.js';
 import { VoiceAssistant } from './voice.js';
 import { TelemetryChart } from './charts.js';
 import { DigitalTwinScene } from './scene3d.js';
+import {
+  SegmentedIndicator,
+  SmoothNumberAnimator,
+  initGlassSheen,
+  initNavbarScroll,
+  initScrollReveal,
+  morphDynamicIsland,
+} from './motion.js';
 
 const el = (id) => document.getElementById(id);
 
@@ -24,8 +32,7 @@ const el = (id) => document.getElementById(id);
 // RUNTIME STATE
 // ============================================================================
 const appState = {
-  uiTheme: storage.get(STORAGE_KEYS.uiTheme, 'light'), // Default: Apple Clean Light
-  themeMode: storage.get(STORAGE_KEYS.themeMode, 'stick'),
+  uiTheme: storage.get(STORAGE_KEYS.uiTheme, 'dark'), // Default: Dark Liquid Glass
   activeHubTab: 'telemetry',
   logFilter: 'all',
   crosstalkStreak: 0,
@@ -40,6 +47,8 @@ const appState = {
 // ============================================================================
 const chart = new TelemetryChart(el('liveChart'), { maxPoints: 48 });
 const twinScene = new DigitalTwinScene(el('twinCanvasHost'));
+const numberAnimator = new SmoothNumberAnimator(280);
+const segmentedIndicator = new SegmentedIndicator(el('hubSegmented'));
 
 const notifGateway = new NotificationGateway({
   onStatus: (text, type) => setNotifStatus(text, type),
@@ -66,11 +75,11 @@ const connManager = new ConnectionManager({
   onConnectedAnnounce: (mode) => {
     voiceAssistant.resetSessionState();
     if (mode === 'mqtt') {
-      voiceAssistant.speak('Dashboard terhubung ke server MQTT. Pemantauan sensor dimulai.', true);
+      voiceAssistant.speak('Dashboard Smart Blind Stick terhubung ke server MQTT. Pemantauan sensor dimulai.', true);
     } else if (mode === 'usb') {
-      voiceAssistant.speak('Arduino terhubung melalui USB. Pemantauan sensor dimulai.', true);
+      voiceAssistant.speak('Smart Blind Stick terhubung melalui USB. Pemantauan sensor dimulai.', true);
     } else if (mode === 'sim') {
-      voiceAssistant.speak('Mode simulasi aktif. Silakan geser kontrol sensor.', true);
+      voiceAssistant.speak('Mode simulasi Smart Blind Stick aktif. Silakan geser kontrol sensor.', true);
     }
   },
   onError: (msg) => {
@@ -79,10 +88,10 @@ const connManager = new ConnectionManager({
 });
 
 // ============================================================================
-// TEMA UI (APPLE CLEAN LIGHT / APPLE PRO DARK)
+// TEMA UI (DARK LIQUID GLASS / CLEAN LIGHT FROSTED GLASS)
 // ============================================================================
 function applyUiTheme(theme) {
-  const valid = theme === 'dark' ? 'dark' : 'light';
+  const valid = theme === 'light' ? 'light' : 'dark';
   appState.uiTheme = valid;
   document.documentElement.setAttribute('data-theme', valid);
   storage.set(STORAGE_KEYS.uiTheme, valid);
@@ -93,7 +102,7 @@ function applyUiTheme(theme) {
   if (iconSun) iconSun.style.display = valid === 'dark' ? 'block' : 'none';
   if (iconMoon) iconMoon.style.display = valid === 'light' ? 'block' : 'none';
   if (btn) {
-    btn.title = valid === 'dark' ? 'Beralih ke Apple Clean Light' : 'Beralih ke Apple Pro Dark';
+    btn.title = valid === 'dark' ? 'Beralih ke Clean Light Frosted Glass' : 'Beralih ke Dark Liquid Glass';
   }
 
   twinScene.setTheme(valid);
@@ -101,35 +110,7 @@ function applyUiTheme(theme) {
 }
 
 // ============================================================================
-// MODE PRESENTASI (SMART BLIND STICK / SMART FLOOD MONITORING)
-// ============================================================================
-function applyPresentationTheme(mode) {
-  const valid = PRESENTATION_THEMES[mode] ? mode : 'stick';
-  appState.themeMode = valid;
-  const t = PRESENTATION_THEMES[valid];
-
-  el('navWordmarkText').textContent = t.wordmark;
-  el('heroTitle').textContent = t.heroTitle;
-  el('heroSubtitle').textContent = t.heroSubtitle;
-  el('lblUltrasonic').textContent = t.ultrasonic;
-  el('lblWater').textContent = t.water;
-  el('lblLdr').textContent = t.ldr;
-  document.title = `${t.wordmark} — Kelompok 3 PTI Universitas Lampung`;
-
-  document.querySelectorAll('[data-theme-mode]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.themeMode === valid);
-  });
-
-  storage.set(STORAGE_KEYS.themeMode, valid);
-
-  if (appState.latestReadings) {
-    const { rawJarak, rawAir, rawCahaya } = appState.latestReadings;
-    processSensorData(rawJarak, rawAir, rawCahaya, '', true);
-  }
-}
-
-// ============================================================================
-// CONNECTION MODAL (APPLE FROSTED SHEET)
+// CONNECTION MODAL (LIQUID GLASS SHEET)
 // ============================================================================
 function openConnectionModal() {
   const modal = el('connModal');
@@ -165,9 +146,12 @@ function setHubTab(tabName) {
     panel.classList.toggle('active', panel.dataset.hubPanel === valid);
   });
 
-  if (valid === 'telemetry') {
-    window.requestAnimationFrame(() => chart.draw());
-  }
+  window.requestAnimationFrame(() => {
+    segmentedIndicator.sync();
+    if (valid === 'telemetry') {
+      chart.draw();
+    }
+  });
 }
 
 function navigateToTarget(targetId, optionalHubTab = null) {
@@ -247,7 +231,7 @@ function updateDynamicIsland(stateKey, title, meta = '') {
   const sepEl = el('islandSep');
   if (!island || !textEl) return;
 
-  island.className = 'dynamic-island';
+  island.classList.remove('state-safe', 'state-warn', 'state-danger', 'state-dark');
   if (stateKey === 'safe') island.classList.add('state-safe');
   else if (stateKey === 'warn') island.classList.add('state-warn');
   else if (stateKey === 'danger') island.classList.add('state-danger');
@@ -259,6 +243,8 @@ function updateDynamicIsland(stateKey, title, meta = '') {
     metaEl.style.display = meta ? 'inline' : 'none';
     sepEl.style.display = meta ? 'inline-block' : 'none';
   }
+
+  morphDynamicIsland(island, stateKey);
 }
 
 // ============================================================================
@@ -276,7 +262,7 @@ function getThresholds() {
   const exitHyst = Math.max(0, gelap - 60);
   const bandEl = el('hysteresisBandText');
   if (bandEl) {
-    bandEl.textContent = `Masuk > ${gelap} • Keluar < ${exitHyst} (2d) • Reset 5d`;
+    bandEl.textContent = `Masuk > ${gelap} · Keluar < ${exitHyst} (2d) · Reset 5d`;
   }
 
   chart.setThresholds({ jarak, air, gelap });
@@ -339,7 +325,6 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
   const nowMs = now.getTime();
   const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
   const th = getThresholds();
-  const theme = PRESENTATION_THEMES[appState.themeMode] || PRESENTATION_THEMES.stick;
 
   const uOn = el('toggleUltrasonic').checked;
   const wOn = el('toggleWater').checked;
@@ -378,43 +363,58 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
 
   // 1. Kartu Ultrasonik
   const isNear = uOn && jarak > 0 && jarak < th.jarak;
+  const barJarak = el('barJarak');
   if (uOn) {
-    el('valJarak').textContent = jarak;
+    numberAnimator.setNumber(el('valJarak'), jarak);
     const pct = Math.min(100, Math.max(0, (Math.min(jarak, 120) / 120) * 100));
-    el('barJarak').style.width = `${pct.toFixed(1)}%`;
-    el('barJarak').style.backgroundColor = isNear ? 'var(--sys-orange)' : 'var(--accent)';
+    barJarak.style.width = `${pct.toFixed(1)}%`;
+    barJarak.style.backgroundColor = isNear ? 'var(--sys-orange)' : 'var(--accent)';
+    barJarak.style.boxShadow = isNear
+      ? '0 0 12px rgba(255, 159, 10, 0.45)'
+      : '0 0 10px rgba(41, 151, 255, 0.35)';
     setCalmBadge('txtJarakStatus', isNear ? 'Halangan Dekat' : 'Aman', isNear ? 'pill-warn' : 'pill-ok');
   } else {
-    el('valJarak').textContent = 'Off';
-    el('barJarak').style.width = '0%';
+    numberAnimator.setText(el('valJarak'), 'Off');
+    barJarak.style.width = '0%';
+    barJarak.style.boxShadow = 'none';
     setCalmBadge('txtJarakStatus', 'Nonaktif', '');
   }
 
   // 2. Kartu Water Level
   const isWet = wOn && air > th.air;
+  const barAir = el('barAir');
   if (wOn) {
-    el('valAir').textContent = air;
+    numberAnimator.setNumber(el('valAir'), air);
     const pct = Math.min(100, Math.max(0, (air / 1023) * 100));
-    el('barAir').style.width = `${pct.toFixed(1)}%`;
-    el('barAir').style.backgroundColor = isWet ? 'var(--sys-red)' : 'var(--sys-green)';
+    barAir.style.width = `${pct.toFixed(1)}%`;
+    barAir.style.backgroundColor = isWet ? 'var(--sys-red)' : 'var(--sys-green)';
+    barAir.style.boxShadow = isWet
+      ? '0 0 12px rgba(255, 69, 58, 0.48)'
+      : '0 0 10px rgba(48, 209, 88, 0.32)';
     setCalmBadge('txtAirStatus', isWet ? 'Air Terdeteksi' : 'Kering', isWet ? 'pill-danger' : 'pill-ok');
   } else {
-    el('valAir').textContent = 'Off';
-    el('barAir').style.width = '0%';
+    numberAnimator.setText(el('valAir'), 'Off');
+    barAir.style.width = '0%';
+    barAir.style.boxShadow = 'none';
     setCalmBadge('txtAirStatus', 'Nonaktif', '');
   }
 
   // 3. Kartu Cahaya LDR
   const isDark = lOn && hyst.isDark;
+  const barCahaya = el('barCahaya');
   if (lOn) {
-    el('valCahaya').textContent = cahaya;
+    numberAnimator.setNumber(el('valCahaya'), cahaya);
     const pct = Math.min(100, Math.max(0, (cahaya / 1023) * 100));
-    el('barCahaya').style.width = `${pct.toFixed(1)}%`;
-    el('barCahaya').style.backgroundColor = isDark ? 'var(--sys-indigo)' : 'var(--sys-green)';
+    barCahaya.style.width = `${pct.toFixed(1)}%`;
+    barCahaya.style.backgroundColor = isDark ? 'var(--sys-indigo)' : 'var(--sys-green)';
+    barCahaya.style.boxShadow = isDark
+      ? '0 0 12px rgba(94, 92, 230, 0.45)'
+      : '0 0 10px rgba(48, 209, 88, 0.32)';
     setCalmBadge('txtCahayaStatus', isDark ? 'Suasana Gelap' : 'Terang', isDark ? 'pill-dark' : 'pill-ok');
   } else {
-    el('valCahaya').textContent = 'Off';
-    el('barCahaya').style.width = '0%';
+    numberAnimator.setText(el('valCahaya'), 'Off');
+    barCahaya.style.width = '0%';
+    barCahaya.style.boxShadow = 'none';
     setCalmBadge('txtCahayaStatus', 'Nonaktif', '');
   }
 
@@ -423,7 +423,7 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
   let labelStatus = 'AMAN';
   let ledOn = false;
   let buzzOn = false;
-  let islandText = theme.islandSafe;
+  let islandText = PRODUCT_INFO.island.safe;
   let islandMeta = 'Semua sensor normal';
 
   if (isWet) {
@@ -431,21 +431,21 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
     labelStatus = 'BAHAYA AIR';
     ledOn = true;
     buzzOn = true;
-    islandText = theme.islandDanger;
-    islandMeta = `Water ${air} ADC • Buzzer Aktif`;
+    islandText = PRODUCT_INFO.island.danger;
+    islandMeta = `Water ${air} ADC · Buzzer Aktif`;
   } else if (isNear) {
     stateKey = 'warn';
     labelStatus = 'HALANGAN';
     ledOn = true;
     buzzOn = true;
-    islandText = theme.islandWarn(jarak);
+    islandText = PRODUCT_INFO.island.warn(jarak);
     islandMeta = 'Buzzer Peringatan Aktif';
   } else if (isDark) {
     stateKey = 'dark';
     labelStatus = 'GELAP (LED AKTIF)';
     ledOn = true;
     buzzOn = false;
-    islandText = theme.islandDark;
+    islandText = PRODUCT_INFO.island.dark;
     islandMeta = `LDR ${cahaya} ADC`;
   }
 
@@ -488,7 +488,6 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
   voiceAssistant.handleState({
     stateKey,
     jarak,
-    themeMode: appState.themeMode,
     nowMs,
   });
 
@@ -522,7 +521,6 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
     air: wOn ? air : 0,
     cahaya: lOn ? cahaya : 0,
     timeStr,
-    themeMode: appState.themeMode,
     nowMs,
   });
 }
@@ -600,7 +598,10 @@ function renderLogTable() {
   const tabCount = el('hubLogCount');
   const rowCounter = el('logRowCounter');
 
-  if (tabCount) tabCount.textContent = String(appState.logRows.length);
+  if (tabCount) {
+    tabCount.textContent = String(appState.logRows.length);
+    segmentedIndicator.sync();
+  }
 
   const filtered =
     appState.logFilter === 'all'
@@ -652,34 +653,9 @@ function exportLogCsv() {
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
   link.href = url;
-  link.download = `log-iot-kelompok3-${Date.now()}.csv`;
+  link.download = `log-smart-blind-stick-kel3-${Date.now()}.csv`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-// ============================================================================
-// SCROLL-REVEAL ANIMATION (APPLE INTERSECTION OBSERVER)
-// ============================================================================
-function initScrollReveal() {
-  const targets = document.querySelectorAll('.reveal');
-  if (!('IntersectionObserver' in window)) {
-    targets.forEach((node) => node.classList.add('is-visible'));
-    return;
-  }
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
-  );
-
-  targets.forEach((node) => observer.observe(node));
 }
 
 // ============================================================================
@@ -699,14 +675,9 @@ function bindEvents() {
     el('mobileNavSheet')?.classList.toggle('open');
   });
 
-  // Theme Toggle (Light / Dark)
+  // Theme Toggle (Dark Liquid Glass / Clean Light Frosted Glass)
   el('btnThemeToggle')?.addEventListener('click', () => {
-    applyUiTheme(appState.uiTheme === 'light' ? 'dark' : 'light');
-  });
-
-  // Presentation Mode Switcher (Smart Blind Stick / Smart Flood Monitoring)
-  document.querySelectorAll('[data-theme-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => applyPresentationTheme(btn.dataset.themeMode));
+    applyUiTheme(appState.uiTheme === 'dark' ? 'light' : 'dark');
   });
 
   // Connection Modal Open/Close
@@ -873,15 +844,15 @@ function bindEvents() {
 
   el('btnTestVoiceWarn')?.addEventListener('click', () => {
     syncVoiceToggleUI(true);
-    voiceAssistant.testSpeech('warn', appState.themeMode);
+    voiceAssistant.testSpeech('warn');
   });
   el('btnTestVoiceWater')?.addEventListener('click', () => {
     syncVoiceToggleUI(true);
-    voiceAssistant.testSpeech('danger', appState.themeMode);
+    voiceAssistant.testSpeech('danger');
   });
   el('btnTestVoiceDark')?.addEventListener('click', () => {
     syncVoiceToggleUI(true);
-    voiceAssistant.testSpeech('dark', appState.themeMode);
+    voiceAssistant.testSpeech('dark');
   });
 
   // Notification Gateway Sub-Tabs (WA / Telegram)
@@ -902,10 +873,10 @@ function bindEvents() {
     notifGateway.saveTelegramConfig(el('tgToken').value, el('tgChatId').value);
   });
   el('btnTestWa')?.addEventListener('click', () => {
-    notifGateway.testWhatsApp(appState.themeMode, el('fonnteToken').value, el('fonnteTarget').value);
+    notifGateway.testWhatsApp(el('fonnteToken').value, el('fonnteTarget').value);
   });
   el('btnTestTg')?.addEventListener('click', () => {
-    notifGateway.testTelegram(appState.themeMode, el('tgToken').value, el('tgChatId').value);
+    notifGateway.testTelegram(el('tgToken').value, el('tgChatId').value);
   });
   el('notifChannel')?.addEventListener('change', (e) => notifGateway.setChannel(e.target.value));
   el('notifCooldown')?.addEventListener('change', (e) => {
@@ -934,7 +905,7 @@ function bindEvents() {
 // BOOTSTRAP KONFIGURASI AWAL
 // ============================================================================
 function hydrateSavedConfig() {
-  applyUiTheme(storage.get(STORAGE_KEYS.uiTheme, 'light'));
+  applyUiTheme(storage.get(STORAGE_KEYS.uiTheme, 'dark'));
 
   // Gateway Notifikasi
   const nc = notifGateway.getConfig();
@@ -970,17 +941,17 @@ function hydrateSavedConfig() {
   el('toggleLdr').checked = storage.getBool(STORAGE_KEYS.enLdr, true);
   el('swapAnalogPins').checked = storage.getBool(STORAGE_KEYS.swapAnalog, false);
 
-  // Presentation Mode
-  applyPresentationTheme(storage.get(STORAGE_KEYS.themeMode, 'stick'));
-
-  // Initial UI Sync
+  // Initial UI & Motion Engine Sync
   getThresholds();
   syncSensorCardsUI();
   handleConnectionUI('offline');
   setHubTab('telemetry');
   voiceAssistant.evaluateLdrHysteresis(200, getThresholds().gelap, el('toggleLdr').checked, Date.now());
   renderLogTable();
+
+  initGlassSheen();
   initScrollReveal();
+  initNavbarScroll(el('appleNav'));
 }
 
 bindEvents();

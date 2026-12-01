@@ -1,7 +1,22 @@
 /**
- * config.js — Konstanta Tema, Threshold Default, dan Helper localStorage
- * Smart Blind Stick / Smart Flood Monitoring — Kelompok 3 PTI Universitas Lampung
+ * config.js — Konstanta Produk, Threshold Default, dan Helper localStorage
+ * Smart Blind Stick — Kelompok 3, Pendidikan Teknologi Informasi, Universitas Lampung
  */
+
+export const PRODUCT_INFO = {
+  name: 'Smart Blind Stick',
+  tagline: 'Navigasi cerdas tunanetra. Presisi real-time.',
+  team: 'Kelompok 3',
+  program: 'Program Studi S-1 Pendidikan Teknologi Informasi',
+  faculty: 'FKIP Universitas Lampung',
+  year: '2026',
+  island: {
+    safe: 'Jalur Aman',
+    warn: (jarak) => `Halangan ${jarak} cm`,
+    danger: 'Genangan Air Terdeteksi',
+    dark: 'Mode Gelap — LED Aktif',
+  },
+};
 
 export const MQTT_CONFIG = {
   brokerUrl: 'wss://broker.hivemq.com:8884/mqtt',
@@ -44,40 +59,10 @@ export const STORAGE_KEYS = {
   enWater: 'iot_en_water',
   enLdr: 'iot_en_ldr',
   swapAnalog: 'iot_swap_analog',
-  themeMode: 'iot_theme_mode',
   uiTheme: 'iot_ui_theme_v2',
   cfgJarak: 'iot_cfg_jarak',
   cfgAir: 'iot_cfg_air',
   cfgGelap: 'iot_cfg_gelap',
-};
-
-export const PRESENTATION_THEMES = {
-  stick: {
-    modeLabel: 'Smart Blind Stick',
-    wordmark: 'Smart Blind Stick',
-    heroTitle: 'Smart Blind Stick.',
-    heroSubtitle: 'Navigasi cerdas. Presisi real-time.',
-    ultrasonic: 'Sensor Ultrasonik',
-    water: 'Sensor Water Level',
-    ldr: 'Sensor Cahaya (LDR)',
-    islandSafe: 'Jalur Aman',
-    islandWarn: (jarak) => `Halangan ${jarak} cm`,
-    islandDanger: 'Genangan Air Terdeteksi',
-    islandDark: 'Mode Gelap — LED Aktif',
-  },
-  flood: {
-    modeLabel: 'Smart Flood Monitoring',
-    wordmark: 'Smart Flood Monitoring',
-    heroTitle: 'Smart Flood Monitoring.',
-    heroSubtitle: 'Deteksi dini. Pemantauan presisi.',
-    ultrasonic: 'Ultrasonik (Permukaan Air)',
-    water: 'Sensor Luapan Air',
-    ldr: 'Sensor Cahaya (Cuaca)',
-    islandSafe: 'Ketinggian Air Aman',
-    islandWarn: (jarak) => `Air Meningkat (${jarak} cm)`,
-    islandDanger: 'Luapan Kritis Terdeteksi',
-    islandDark: 'Kondisi Gelap — LED Aktif',
-  },
 };
 
 /**

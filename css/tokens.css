@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Design Tokens — Apple Clean Light (Default) & Apple Pro Dark
-   Smart Blind Stick / Smart Flood Monitoring — Kelompok 3 PTI UNILA
+   Design Tokens — Apple Liquid Glass (Dark Glass & Clean Light Frosted Glass)
+   Smart Blind Stick — Kelompok 3, Pendidikan Teknologi Informasi, UNILA
    ========================================================================== */
 
 :root {
@@ -9,143 +9,116 @@
   --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Geometry & Layout */
-  --nav-height: 52px;
-  --container-max: 1120px;
+  --nav-height: 56px;
+  --container-max: 1140px;
 
   --radius-xs: 8px;
   --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-  --radius-xl: 28px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --radius-xl: 30px;
   --radius-pill: 9999px;
 
-  /* Apple Motion Curves */
+  /* Apple Fluid Motion Curves */
   --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-fast: 180ms cubic-bezier(0.25, 0.1, 0.25, 1);
-  --ease-base: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-base: 320ms cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Z-Index Scale */
-  --z-nav: 50;
+  --z-ambient: 0;
+  --z-content: 1;
   --z-hud: 12;
+  --z-nav: 50;
   --z-dropdown: 60;
   --z-modal: 100;
 }
 
 /* ==========================================================================
-   Apple Clean Light Theme (Default)
+   Apple Dark Liquid Glass Theme (Flagship Default)
    ========================================================================== */
 :root,
-[data-theme="light"] {
-  color-scheme: light;
-
-  --bg-page: #FFFFFF;
-  --bg-page-alt: #FBFBFD;
-  --bg-bento: #F5F5F7;
-  --bg-bento-hover: #EFEFF2;
-  --bg-elevated: #FFFFFF;
-  --bg-input: #FFFFFF;
-  --bg-grouped: #FFFFFF;
-  --bg-nav: rgba(255, 255, 255, 0.72);
-  --bg-glass: rgba(255, 255, 255, 0.78);
-  --bg-island: rgba(29, 29, 31, 0.86);
-  --bg-modal-backdrop: rgba(0, 0, 0, 0.36);
-  --bg-stage-start: #F5F5F7;
-  --bg-stage-end: #EAEAEE;
-  --bg-track: rgba(0, 0, 0, 0.08);
-  --bg-switch-off: rgba(120, 120, 128, 0.24);
-
-  --border-nav: rgba(0, 0, 0, 0.06);
-  --border-bento: rgba(0, 0, 0, 0.04);
-  --border-hairline: rgba(0, 0, 0, 0.08);
-  --border-strong: rgba(0, 0, 0, 0.14);
-
-  --text-primary: #1D1D1F;
-  --text-secondary: #6E6E73;
-  --text-tertiary: #86868B;
-  --text-island: #F5F5F7;
-
-  /* Apple Blue Accent */
-  --accent: #0071E3;
-  --accent-hover: #0077ED;
-  --accent-soft: rgba(0, 113, 227, 0.10);
-  --accent-border: rgba(0, 113, 227, 0.24);
-
-  /* Apple HIG Semantic System Colors */
-  --sys-green: #34C759;
-  --sys-green-text: #1A7F37;
-  --sys-green-soft: rgba(52, 199, 89, 0.13);
-
-  --sys-orange: #FF9500;
-  --sys-orange-text: #B25E00;
-  --sys-orange-soft: rgba(255, 149, 0, 0.14);
-
-  --sys-red: #FF3B30;
-  --sys-red-text: #C81E1E;
-  --sys-red-soft: rgba(255, 59, 48, 0.12);
-
-  --sys-indigo: #5856D6;
-  --sys-indigo-text: #3B39B2;
-  --sys-indigo-soft: rgba(88, 86, 214, 0.12);
-
-  /* Chart Series Tokens (Apple Health / Stocks Palette) */
-  --chart-grid: rgba(0, 0, 0, 0.055);
-  --chart-axis: #86868B;
-  --chart-jarak: #0071E3;
-  --chart-air: #FF3B30;
-  --chart-cahaya: #5856D6;
-
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
-  --shadow-segment: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.06);
-  --shadow-glass: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.18), 0 2px 10px rgba(0, 0, 0, 0.06);
-  --focus-ring: 0 0 0 3.5px rgba(0, 113, 227, 0.24);
-}
-
-/* ==========================================================================
-   Apple Pro Dark Theme
-   ========================================================================== */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-page: #000000;
-  --bg-page-alt: #050507;
-  --bg-bento: #161617;
-  --bg-bento-hover: #1D1D1F;
-  --bg-elevated: #1D1D1F;
-  --bg-input: #1D1D1F;
-  --bg-grouped: #1C1C1E;
-  --bg-nav: rgba(18, 18, 20, 0.72);
-  --bg-glass: rgba(29, 29, 31, 0.76);
-  --bg-island: rgba(28, 28, 30, 0.88);
-  --bg-modal-backdrop: rgba(0, 0, 0, 0.65);
-  --bg-stage-start: #141416;
-  --bg-stage-end: #08080A;
-  --bg-track: rgba(255, 255, 255, 0.10);
-  --bg-switch-off: rgba(120, 120, 128, 0.36);
+  --bg-page: #05060A;
+  --bg-page-alt: #080A10;
+  --bg-bento: rgba(24, 26, 33, 0.56);
+  --bg-bento-hover: rgba(34, 37, 47, 0.68);
+  --bg-elevated: rgba(32, 35, 44, 0.62);
+  --bg-input: rgba(16, 18, 24, 0.72);
+  --bg-grouped: rgba(18, 20, 26, 0.54);
+  --bg-nav: rgba(12, 14, 20, 0.64);
+  --bg-nav-scrolled: rgba(10, 12, 18, 0.80);
+  --bg-glass: rgba(26, 28, 36, 0.58);
+  --bg-island: rgba(14, 16, 22, 0.78);
+  --bg-modal-backdrop: rgba(2, 4, 8, 0.64);
+  --bg-modal-sheet: rgba(22, 25, 34, 0.74);
+  --bg-stage-start: #141824;
+  --bg-stage-end: #06070B;
+  --bg-track: rgba(255, 255, 255, 0.11);
+  --bg-switch-off: rgba(120, 120, 128, 0.38);
 
-  --border-nav: rgba(255, 255, 255, 0.08);
-  --border-bento: rgba(255, 255, 255, 0.06);
+  /* Specular Liquid Glass Calibration (Dark) */
+  --glass-surface: linear-gradient(
+    152deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(255, 255, 255, 0.025) 48%,
+    rgba(255, 255, 255, 0.045) 100%
+  ), rgba(22, 24, 32, 0.56);
+  --glass-surface-strong: linear-gradient(
+    152deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.03) 50%,
+    rgba(255, 255, 255, 0.06) 100%
+  ), rgba(20, 23, 31, 0.74);
+  --glass-border-grad: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.07) 42%,
+    rgba(130, 180, 255, 0.14) 76%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  --glass-rim-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.05);
+  --glass-rim-strong:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.07);
+  --glass-sheen-color: rgba(255, 255, 255, 0.09);
+  --glass-sheen-accent: rgba(84, 172, 255, 0.06);
+
+  /* Ambient Mesh Orbs (Dark Liquid Glass Backdrop) */
+  --ambient-orb-1: rgba(24, 92, 214, 0.30);
+  --ambient-orb-2: rgba(56, 72, 168, 0.24);
+  --ambient-orb-3: rgba(14, 128, 168, 0.20);
+
+  /* Hairlines & Dividers */
+  --logo-divider: rgba(255, 255, 255, 0.18);
+  --border-nav: rgba(255, 255, 255, 0.09);
+  --border-bento: rgba(255, 255, 255, 0.08);
   --border-hairline: rgba(255, 255, 255, 0.10);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-strong: rgba(255, 255, 255, 0.20);
 
+  /* Typography Contrast */
   --text-primary: #F5F5F7;
-  --text-secondary: #86868B;
-  --text-tertiary: #6E6E73;
+  --text-secondary: #A1A1AA;
+  --text-tertiary: #71717A;
   --text-island: #F5F5F7;
 
   /* Apple Pro Blue Accent */
   --accent: #2997FF;
   --accent-hover: #47A6FF;
-  --accent-soft: rgba(41, 151, 255, 0.15);
-  --accent-border: rgba(41, 151, 255, 0.34);
+  --accent-soft: rgba(41, 151, 255, 0.16);
+  --accent-border: rgba(41, 151, 255, 0.36);
 
   /* Apple HIG Dark Semantic Colors */
   --sys-green: #30D158;
-  --sys-green-text: #30D158;
+  --sys-green-text: #4AE06E;
   --sys-green-soft: rgba(48, 209, 88, 0.16);
 
   --sys-orange: #FF9F0A;
-  --sys-orange-text: #FF9F0A;
+  --sys-orange-text: #FFB340;
   --sys-orange-soft: rgba(255, 159, 10, 0.16);
 
   --sys-red: #FF453A;
@@ -153,21 +126,136 @@
   --sys-red-soft: rgba(255, 69, 58, 0.16);
 
   --sys-indigo: #5E5CE6;
-  --sys-indigo-text: #9E9CFF;
+  --sys-indigo-text: #A5A3FF;
   --sys-indigo-soft: rgba(94, 92, 230, 0.18);
 
   /* Chart Series Tokens */
   --chart-grid: rgba(255, 255, 255, 0.065);
-  --chart-axis: #86868B;
+  --chart-axis: #9898A2;
   --chart-jarak: #2997FF;
   --chart-air: #FF453A;
-  --chart-cahaya: #9E9CFF;
+  --chart-cahaya: #A5A3FF;
+  --chart-tooltip-bg: rgba(22, 25, 34, 0.92);
 
-  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.3);
-  --shadow-segment: 0 2px 10px rgba(0, 0, 0, 0.45);
-  --shadow-glass: 0 10px 28px rgba(0, 0, 0, 0.48);
-  --shadow-modal: 0 32px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --focus-ring: 0 0 0 3.5px rgba(41, 151, 255, 0.30);
+  /* Depth Shadows */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.32);
+  --shadow-segment: 0 4px 14px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-glass: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --shadow-glass-card: 0 18px 42px -12px rgba(0, 0, 0, 0.56);
+  --shadow-modal: 0 36px 88px rgba(0, 0, 0, 0.72);
+  --focus-ring: 0 0 0 3.5px rgba(41, 151, 255, 0.32);
+}
+
+/* ==========================================================================
+   Clean Light Frosted Glass Theme
+   ========================================================================== */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-page: #F2F4F8;
+  --bg-page-alt: #EDF0F6;
+  --bg-bento: rgba(255, 255, 255, 0.62);
+  --bg-bento-hover: rgba(255, 255, 255, 0.78);
+  --bg-elevated: rgba(255, 255, 255, 0.74);
+  --bg-input: rgba(255, 255, 255, 0.84);
+  --bg-grouped: rgba(255, 255, 255, 0.66);
+  --bg-nav: rgba(248, 250, 254, 0.72);
+  --bg-nav-scrolled: rgba(255, 255, 255, 0.84);
+  --bg-glass: rgba(255, 255, 255, 0.68);
+  --bg-island: rgba(18, 20, 26, 0.84);
+  --bg-modal-backdrop: rgba(15, 23, 42, 0.32);
+  --bg-modal-sheet: rgba(252, 253, 255, 0.80);
+  /* Dedicated deep graphite studio frame for 3D product stage (Apple.com hardware showcase) */
+  --bg-stage-start: #1C2130;
+  --bg-stage-end: #0B0D14;
+  --bg-track: rgba(15, 23, 42, 0.09);
+  --bg-switch-off: rgba(120, 120, 128, 0.26);
+
+  /* Specular Frosted Glass Calibration (Light) */
+  --glass-surface: linear-gradient(
+    152deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.54) 52%,
+    rgba(246, 249, 255, 0.70) 100%
+  ), rgba(255, 255, 255, 0.56);
+  --glass-surface-strong: linear-gradient(
+    152deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.68) 54%,
+    rgba(248, 250, 255, 0.82) 100%
+  ), rgba(255, 255, 255, 0.74);
+  --glass-border-grad: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.45) 45%,
+    rgba(0, 113, 227, 0.14) 80%,
+    rgba(255, 255, 255, 0.72) 100%
+  );
+  --glass-rim-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 0 rgba(15, 23, 42, 0.05);
+  --glass-rim-strong:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 0 rgba(15, 23, 42, 0.06);
+  --glass-sheen-color: rgba(255, 255, 255, 0.68);
+  --glass-sheen-accent: rgba(0, 113, 227, 0.07);
+
+  /* Ambient Mesh Orbs (Clean Light Frosted Refraction Backdrop) */
+  --ambient-orb-1: rgba(56, 146, 255, 0.22);
+  --ambient-orb-2: rgba(129, 140, 248, 0.18);
+  --ambient-orb-3: rgba(56, 189, 248, 0.17);
+
+  /* Hairlines & Dividers */
+  --logo-divider: rgba(29, 29, 31, 0.18);
+  --border-nav: rgba(15, 23, 42, 0.08);
+  --border-bento: rgba(15, 23, 42, 0.07);
+  --border-hairline: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+
+  /* Typography Contrast */
+  --text-primary: #1D1D1F;
+  --text-secondary: #515157;
+  --text-tertiary: #76767E;
+  --text-island: #F5F5F7;
+
+  /* Apple Blue Accent */
+  --accent: #0071E3;
+  --accent-hover: #0077ED;
+  --accent-soft: rgba(0, 113, 227, 0.11);
+  --accent-border: rgba(0, 113, 227, 0.26);
+
+  /* Apple HIG Light Semantic Colors */
+  --sys-green: #34C759;
+  --sys-green-text: #157F35;
+  --sys-green-soft: rgba(52, 199, 89, 0.14);
+
+  --sys-orange: #FF9500;
+  --sys-orange-text: #A85500;
+  --sys-orange-soft: rgba(255, 149, 0, 0.15);
+
+  --sys-red: #FF3B30;
+  --sys-red-text: #C41C1C;
+  --sys-red-soft: rgba(255, 59, 48, 0.13);
+
+  --sys-indigo: #5856D6;
+  --sys-indigo-text: #3A38B0;
+  --sys-indigo-soft: rgba(88, 86, 214, 0.13);
+
+  /* Chart Series Tokens */
+  --chart-grid: rgba(15, 23, 42, 0.06);
+  --chart-axis: #6E6E73;
+  --chart-jarak: #0071E3;
+  --chart-air: #FF3B30;
+  --chart-cahaya: #5856D6;
+  --chart-tooltip-bg: rgba(255, 255, 255, 0.94);
+
+  /* Depth Shadows */
+  --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+  --shadow-segment: 0 4px 12px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-glass: 0 10px 28px rgba(15, 23, 42, 0.09);
+  --shadow-glass-card: 0 18px 40px -14px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-modal: 0 32px 80px rgba(15, 23, 42, 0.22), 0 2px 10px rgba(15, 23, 42, 0.06);
+  --focus-ring: 0 0 0 3.5px rgba(0, 113, 227, 0.24);
 }
 
 /* ==========================================================================
@@ -183,20 +271,22 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--nav-height) + 24px);
+  scroll-padding-top: calc(var(--nav-height) + 28px);
 }
 
 body {
+  position: relative;
+  min-height: 100vh;
   font-family: var(--font-sans);
   font-size: 15px;
-  line-height: 1.47;
+  line-height: 1.5;
   background-color: var(--bg-page);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
-  transition: background-color 260ms ease, color 260ms ease;
+  transition: background-color 320ms var(--ease-apple), color 260ms ease;
 }
 
 button,
@@ -216,29 +306,6 @@ textarea {
 code {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-}
-
-/* Scroll-Reveal Motion */
-.reveal {
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 640ms var(--ease-apple), transform 640ms var(--ease-apple);
-}
-
-.reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
 }
 
 /* Subtle Scrollbar */

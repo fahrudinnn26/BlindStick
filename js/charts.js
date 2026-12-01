@@ -102,7 +102,7 @@ export class TelemetryChart {
       jarak: styles.getPropertyValue('--chart-jarak').trim() || '#0071E3',
       air: styles.getPropertyValue('--chart-air').trim() || '#FF3B30',
       cahaya: styles.getPropertyValue('--chart-cahaya').trim() || '#5856D6',
-      surface: styles.getPropertyValue('--bg-elevated').trim() || '#FFFFFF',
+      surface: styles.getPropertyValue('--chart-tooltip-bg').trim() || styles.getPropertyValue('--bg-elevated').trim() || '#161922',
       border: styles.getPropertyValue('--border-hairline').trim() || 'rgba(0,0,0,0.08)',
       text: styles.getPropertyValue('--text-primary').trim() || '#1D1D1F',
     };

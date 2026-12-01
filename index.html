@@ -1,19 +1,22 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Smart Blind Stick — Kelompok 3 PTI Universitas Lampung</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo-brand.svg" />
 
   <!-- Clean Sans Typography (Fallback Inter for non-Apple OS + JetBrains Mono for raw telemetry stream only) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-  <!-- Modular Apple Design System Stylesheets -->
+  <!-- Modular Apple Liquid Glass Design System Stylesheets -->
   <link rel="stylesheet" href="./css/tokens.css" />
   <link rel="stylesheet" href="./css/layout.css" />
   <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/glass.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
 
   <!-- MQTT.js Browser Client CDN -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -28,24 +31,42 @@
     }
   </script>
 </head>
-<body>
+<body class="mood-idle">
 
   <!-- ======================================================================
-       Ultra-Clean Sticky Frosted-Glass Navbar (Apple Style, height: 52px)
+       Living Ambient Mesh Aura Layer (Refraction Source for Liquid Glass)
        ====================================================================== -->
-  <header class="apple-nav">
+  <div class="ambient-backdrop" aria-hidden="true">
+    <span class="ambient-orb ambient-orb-a"></span>
+    <span class="ambient-orb ambient-orb-b"></span>
+    <span class="ambient-orb ambient-orb-c"></span>
+  </div>
+
+  <!-- ======================================================================
+       Ultra-Clean Sticky Liquid Glass Navbar with Dual Logo Lockup
+       ====================================================================== -->
+  <header id="appleNav" class="apple-nav">
     <div class="apple-nav-inner">
-      <a href="#ikhtisar" class="nav-wordmark" data-scroll-target="ikhtisar">
-        <span class="nav-wordmark-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
-            <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
-            <circle cx="12" cy="12" r="2" />
-            <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
-            <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
-          </svg>
+      <a href="#ikhtisar" class="nav-brand-lockup" data-scroll-target="ikhtisar" aria-label="Smart Blind Stick — Universitas Lampung">
+        <span class="nav-logos">
+          <img
+            src="./assets/logo-unila.png"
+            alt="Logo Universitas Lampung"
+            class="brand-logo-unila"
+            width="27"
+            height="27"
+            onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='none';"
+          />
+          <span class="brand-logo-divider" aria-hidden="true"></span>
+          <img
+            src="./assets/logo-brand.svg"
+            alt="Logo Smart Blind Stick"
+            class="brand-logo-mark"
+            width="27"
+            height="27"
+          />
         </span>
-        <span id="navWordmarkText">Smart Blind Stick</span>
+        <span id="navWordmarkText" class="nav-wordmark-text">Smart Blind Stick</span>
       </a>
 
       <nav class="nav-links" aria-label="Navigasi Utama">
@@ -64,11 +85,11 @@
 
         <button type="button" id="btnOpenConnModal" class="btn-nav-connect">Hubungkan</button>
 
-        <button type="button" id="btnThemeToggle" class="btn-theme-icon" aria-label="Ganti Tema Terang atau Gelap" title="Beralih ke Apple Pro Dark">
-          <svg id="iconThemeMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" id="btnThemeToggle" class="btn-theme-icon" aria-label="Ganti Tema Gelap atau Terang" title="Beralih ke Clean Light Frosted Glass">
+          <svg id="iconThemeMoon" style="display: none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
           </svg>
-          <svg id="iconThemeSun" style="display: none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="iconThemeSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4" />
             <path d="M12 2v2" /><path d="M12 20v2" />
             <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
@@ -102,24 +123,23 @@
        ====================================================================== -->
   <section id="ikhtisar" class="hero-section">
     <div class="hero-inner">
-      <div class="hero-eyebrow">KELOMPOK 3 • PENDIDIKAN TEKNOLOGI INFORMASI UNILA</div>
-      <h1 id="heroTitle" class="hero-title">Smart Blind Stick.</h1>
-      <p id="heroSubtitle" class="hero-subtitle">Navigasi cerdas. Presisi real-time.</p>
+      <div class="hero-eyebrow hero-choreo" style="--hero-delay: 50ms;">
+        KELOMPOK 3 &middot; PENDIDIKAN TEKNOLOGI INFORMASI &middot; UNIVERSITAS LAMPUNG
+      </div>
+      <h1 id="heroTitle" class="hero-title hero-choreo" style="--hero-delay: 130ms;">
+        Smart Blind Stick.
+      </h1>
+      <p id="heroSubtitle" class="hero-subtitle hero-choreo" style="--hero-delay: 210ms;">
+        Navigasi cerdas tunanetra. Presisi sensor ultrasonik, air, dan cahaya secara real-time.
+      </p>
 
-      <div class="hero-cta-row">
+      <div class="hero-cta-row hero-choreo" style="--hero-delay: 290ms;">
         <button type="button" id="btnHeroConnect" class="btn-pill btn-primary">Hubungkan Perangkat</button>
         <a href="#live-monitor" class="btn-pill btn-outline" data-scroll-target="live-monitor">Lihat Telemetri</a>
       </div>
 
-      <div class="hero-mode-row">
-        <div class="mode-pill-switch" role="group" aria-label="Pilih Mode Presentasi">
-          <button type="button" class="mode-pill-btn active" data-theme-mode="stick">Smart Blind Stick</button>
-          <button type="button" class="mode-pill-btn" data-theme-mode="flood">Smart Flood Monitoring</button>
-        </div>
-      </div>
-
       <!-- Seamless 3D Product Stage -->
-      <div id="heroStage" class="hero-stage">
+      <div id="heroStage" class="hero-stage hero-choreo" style="--hero-delay: 370ms;">
         <div id="twinCanvasHost" class="stage-canvas-host" aria-label="Pratinjau 3D Interaktif Smart Blind Stick"></div>
 
         <!-- Floating Dynamic Island Telemetry Badge -->
@@ -135,7 +155,7 @@
           <div class="glass-capsule">
             <span id="stageLiveDot" class="status-dot"></span>
             <span id="stageLiveLabel" class="stage-live-label">STANDBY</span>
-            <span class="stage-hint-text">• Drag putar 360°</span>
+            <span class="stage-hint-text">&middot; Drag putar 360&deg;</span>
           </div>
 
           <div class="stage-ctrl-group">
@@ -162,7 +182,7 @@
   </section>
 
   <!-- ======================================================================
-       Main Apple Bento Dashboard
+       Main Liquid Glass Bento Dashboard
        ====================================================================== -->
   <main class="page-main">
 
@@ -183,7 +203,7 @@
     </div>
 
     <!-- Simulation Control Center Bento (Hanya muncul saat Mode Simulasi Aktif) -->
-    <section id="simBox" class="sim-bento" aria-label="Kontrol Simulasi Sensor">
+    <section id="simBox" class="sim-bento" data-glass-sheen aria-label="Kontrol Simulasi Sensor">
       <div class="sim-bento-head">
         <div class="sim-bento-title">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -229,13 +249,13 @@
     </section>
 
     <!-- ====================================================================
-         Section 1: Live Monitor (3 Minimalist Bento Sensor Cards)
+         Section 1: Live Monitor (3 Liquid Glass Bento Sensor Cards)
          ==================================================================== -->
     <section id="live-monitor" class="section-block reveal">
       <div class="section-header">
         <div>
           <h2 class="section-title">Live Monitor</h2>
-          <p class="section-subtitle">Pembacaan sensor langsung dari perangkat dengan kontrol aktif per saluran.</p>
+          <p class="section-subtitle">Pembacaan sensor navigasi langsung dari Smart Blind Stick dengan kontrol aktif per saluran.</p>
         </div>
 
         <div class="actuator-pills">
@@ -268,7 +288,7 @@
 
       <div class="bento-grid-3">
         <!-- Sensor 1: Ultrasonic -->
-        <article id="cardJarak" class="sensor-bento">
+        <article id="cardJarak" class="sensor-bento" data-glass-sheen>
           <div class="sensor-bento-top">
             <div>
               <div id="lblUltrasonic" class="sensor-name">Sensor Ultrasonik</div>
@@ -296,7 +316,7 @@
         </article>
 
         <!-- Sensor 2: Water Level -->
-        <article id="cardAir" class="sensor-bento">
+        <article id="cardAir" class="sensor-bento" data-glass-sheen>
           <div class="sensor-bento-top">
             <div>
               <div id="lblWater" class="sensor-name">Sensor Water Level</div>
@@ -324,7 +344,7 @@
         </article>
 
         <!-- Sensor 3: LDR Light -->
-        <article id="cardCahaya" class="sensor-bento">
+        <article id="cardCahaya" class="sensor-bento" data-glass-sheen>
           <div class="sensor-bento-top">
             <div>
               <div id="lblLdr" class="sensor-name">Sensor Cahaya (LDR)</div>
@@ -358,7 +378,8 @@
          ==================================================================== -->
     <section id="detail-hub" class="section-block reveal">
       <div class="segmented-wrap">
-        <div class="macos-segmented" role="tablist" aria-label="Panel Lanjutan Perangkat">
+        <div id="hubSegmented" class="macos-segmented" role="tablist" aria-label="Panel Lanjutan Perangkat">
+          <span class="seg-indicator" aria-hidden="true"></span>
           <button type="button" class="seg-btn active" data-hub-tab="telemetry" role="tab" aria-selected="true">Telemetri &amp; Suara AI</button>
           <button type="button" class="seg-btn" data-hub-tab="notifications" role="tab" aria-selected="false">Gateway Notifikasi</button>
           <button type="button" class="seg-btn" data-hub-tab="control" role="tab" aria-selected="false">Kontrol &amp; Kalibrasi</button>
@@ -373,11 +394,11 @@
       <div class="hub-panel active" data-hub-panel="telemetry">
         <div class="bento-split-telemetry">
           <!-- Apple Health Style Smooth Chart -->
-          <div class="bento-card">
+          <div class="bento-card" data-glass-sheen>
             <div class="bento-head">
               <div>
                 <h3 class="bento-title">Grafik Telemetri Real-Time</h3>
-                <p class="bento-caption">Kurva sinyal langsung ultrasonik, air, dan intensitas cahaya.</p>
+                <p class="bento-caption">Kurva sinyal langsung ultrasonik, genangan air, dan intensitas cahaya.</p>
               </div>
               <div class="chart-legend-row">
                 <span class="legend-chip"><i class="legend-dot" style="background: var(--chart-jarak);"></i>Jarak (cm)</span>
@@ -397,11 +418,11 @@
           </div>
 
           <!-- Asisten Suara AI (Anti-Spam Gelap & Histeresis LDR) -->
-          <div class="bento-card">
+          <div class="bento-card" data-glass-sheen>
             <div class="bento-head">
               <div>
                 <h3 class="bento-title">Asisten Suara AI</h3>
-                <p class="bento-caption">Panduan suara Bahasa Indonesia otomatis.</p>
+                <p class="bento-caption">Panduan suara Bahasa Indonesia otomatis untuk navigasi tunanetra.</p>
               </div>
               <label class="ios-switch" title="Aktifkan atau matikan Asisten Suara AI">
                 <input type="checkbox" id="btnToggleVoice" checked />
@@ -411,7 +432,7 @@
 
             <div id="voiceLiveBox" class="voice-live-pill">
               <span class="voice-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-              <span id="voiceStatusText">Siap bersuara saat halangan, air, atau suasana gelap terdeteksi.</span>
+              <span id="voiceStatusText">Siap bersuara saat halangan, genangan air, atau suasana gelap terdeteksi.</span>
             </div>
 
             <!-- Anti-Spam Mode Gelap & Histeresis LDR -->
@@ -428,7 +449,7 @@
               <div id="darkGuardStatus" class="dark-guard-status">Siaga Mode Gelap: 0/3 ucapan (Jeda 8d)</div>
               <div class="hysteresis-foot">
                 <span id="hysteresisStateText">Histeresis: Terang Stabil</span>
-                <span id="hysteresisBandText">Masuk &gt; 600 • Keluar &lt; 540 (2d) • Reset 5d</span>
+                <span id="hysteresisBandText">Masuk &gt; 600 &middot; Keluar &lt; 540 (2d) &middot; Reset 5d</span>
               </div>
             </div>
 
@@ -439,7 +460,7 @@
 
             <div class="form-grid-3">
               <div class="field-col">
-                <label for="voiceDarkMax">Maks. Suara Gelap (1–5x)</label>
+                <label for="voiceDarkMax">Maks. Suara Gelap (1&ndash;5x)</label>
                 <input type="number" id="voiceDarkMax" class="field-input" value="3" min="1" max="5" />
               </div>
               <div class="field-col">
@@ -464,11 +485,11 @@
       <!-- TAB 2: Gateway Notifikasi (Apple Settings Grouped List) -->
       <div class="hub-panel" data-hub-panel="notifications">
         <div class="bento-single-centered">
-          <div class="bento-card">
+          <div class="bento-card" data-glass-sheen>
             <div class="bento-head">
               <div>
                 <h3 class="bento-title">Gateway Notifikasi Internet</h3>
-                <p class="bento-caption">Kirim peringatan darurat otomatis melalui WhatsApp Fonnte atau Telegram Bot.</p>
+                <p class="bento-caption">Kirim peringatan navigasi darurat otomatis ke pendamping melalui WhatsApp Fonnte atau Telegram Bot.</p>
               </div>
             </div>
 
@@ -518,7 +539,7 @@
               <div class="settings-row">
                 <div>
                   <div class="settings-label">Saluran Pengiriman Otomatis</div>
-                  <div class="settings-desc">Pilih layanan tujuan saat peringatan terpicu.</div>
+                  <div class="settings-desc">Pilih layanan tujuan saat peringatan halangan atau genangan air terpicu.</div>
                 </div>
                 <select id="notifChannel" class="field-select" style="max-width: 210px;">
                   <option value="wa">WhatsApp (Fonnte)</option>
@@ -538,7 +559,7 @@
               <div class="settings-row">
                 <div>
                   <div class="settings-label">Kirim Peringatan Otomatis</div>
-                  <div class="settings-desc">Aktif saat Bahaya Air atau Halangan Dekat terdeteksi.</div>
+                  <div class="settings-desc">Aktif saat Genangan Air atau Halangan Dekat terdeteksi.</div>
                 </div>
                 <label class="ios-switch">
                   <input type="checkbox" id="notifAuto" checked />
@@ -556,7 +577,7 @@
       <div class="hub-panel" data-hub-panel="control">
         <div class="bento-split-even">
           <!-- Kendali 2 Arah USB & Kalibrasi -->
-          <div class="bento-card">
+          <div class="bento-card" data-glass-sheen>
             <div>
               <h3 class="bento-title">Kontrol 2 Arah &amp; Kalibrasi</h3>
               <p class="bento-caption">Kendali alarm fisik aktif pada mode USB Langsung (9600 baud).</p>
@@ -603,7 +624,7 @@
           </div>
 
           <!-- Konfigurasi Broker MQTT -->
-          <div class="bento-card">
+          <div class="bento-card" data-glass-sheen>
             <div>
               <h3 class="bento-title">Konfigurasi Broker MQTT</h3>
               <p class="bento-caption">Hubungkan Python Bridge dari komputer ke dashboard web secara nirkabel.</p>
@@ -635,7 +656,7 @@
 
       <!-- TAB 4: Riwayat Log (macOS Activity Monitor Style) -->
       <div class="hub-panel" data-hub-panel="logs">
-        <div class="bento-card">
+        <div class="bento-card" data-glass-sheen>
           <div class="bento-head">
             <div>
               <h3 class="bento-title">Riwayat Pembacaan Sensor</h3>
@@ -689,19 +710,58 @@
 
   </main>
 
-  <!-- Minimal Apple Footer -->
+  <!-- ======================================================================
+       Clean Academic Apple Footer (Dual Logo + Institutional Attribution)
+       ====================================================================== -->
   <footer class="apple-footer">
     <div class="apple-footer-inner">
-      <span>Smart Blind Stick &amp; Smart Flood Monitoring</span>
-      <span>Kelompok 3 • Pendidikan Teknologi Informasi, Universitas Lampung</span>
+      <div class="footer-top">
+        <div class="footer-brand-block">
+          <span class="nav-logos">
+            <img
+              src="./assets/logo-unila.png"
+              alt="Logo Universitas Lampung"
+              class="brand-logo-unila"
+              width="28"
+              height="28"
+              onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='none';"
+            />
+            <span class="brand-logo-divider" aria-hidden="true"></span>
+            <img
+              src="./assets/logo-brand.svg"
+              alt="Logo Smart Blind Stick"
+              class="brand-logo-mark"
+              width="28"
+              height="28"
+            />
+          </span>
+          <div class="footer-brand-copy">
+            <span class="footer-product-title">Smart Blind Stick</span>
+            <span class="footer-product-desc">Sistem Navigasi Cerdas Tunanetra Berbasis IoT</span>
+          </div>
+        </div>
+
+        <div class="footer-academic-meta">
+          <span class="footer-team-name">Kelompok 3</span>
+          <span class="footer-institution">Program Studi S-1 Pendidikan Teknologi Informasi</span>
+          <span class="footer-institution">FKIP Universitas Lampung &middot; 2026</span>
+        </div>
+      </div>
+
+      <div class="footer-divider" aria-hidden="true"></div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 Smart Blind Stick &mdash; Kelompok 3, Pendidikan Teknologi Informasi, Universitas Lampung.</span>
+        <span class="footer-stack-note">Arduino &middot; HC-SR04 &middot; Water Level &middot; LDR &middot; Web Serial &amp; MQTT</span>
+      </div>
     </div>
   </footer>
 
   <!-- ======================================================================
-       Frosted-Glass Connection Modal (USB / MQTT / Simulasi)
+       Liquid Glass Connection Modal (USB / MQTT / Simulasi)
        ====================================================================== -->
   <div id="connModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="connModalTitle" aria-hidden="true">
-    <div class="modal-sheet">
+    <div class="modal-sheet" data-glass-sheen>
       <div class="modal-head">
         <div>
           <h2 id="connModalTitle" class="modal-title">Hubungkan Perangkat</h2>
@@ -722,7 +782,7 @@
 
       <div class="conn-option-list">
         <!-- Option 1: USB Serial -->
-        <div class="conn-option-card">
+        <div class="conn-option-card" data-glass-sheen>
           <div class="conn-option-top">
             <div class="conn-option-meta">
               <div class="conn-option-icon" aria-hidden="true">
@@ -741,7 +801,7 @@
         </div>
 
         <!-- Option 2: MQTT Cloud -->
-        <div class="conn-option-card">
+        <div class="conn-option-card" data-glass-sheen>
           <div class="conn-option-top">
             <div class="conn-option-meta">
               <div class="conn-option-icon" aria-hidden="true">
@@ -762,7 +822,7 @@
         </div>
 
         <!-- Option 3: Simulation Mode -->
-        <div class="conn-option-card">
+        <div class="conn-option-card" data-glass-sheen>
           <div class="conn-option-top">
             <div class="conn-option-meta">
               <div class="conn-option-icon" aria-hidden="true">
