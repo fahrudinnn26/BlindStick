@@ -11,6 +11,7 @@ import {
   DEFAULT_THRESHOLDS,
   MQTT_CONFIG,
   PRODUCT_INFO,
+  SENSOR_LIMITS,
   STORAGE_KEYS,
   storage,
 } from './config.js';
@@ -46,6 +47,9 @@ const appState = {
   lastStateKey: '',
   logRows: [],
   latestReadings: null,
+  thresholdDebounceTimer: null,
+  ackTimeoutTimer: null,
+  lastSyncedSignature: '',
 };
 
 // ============================================================================
@@ -77,6 +81,7 @@ const voiceAssistant = new VoiceAssistant({
 const connManager = new ConnectionManager({
   onStatusChange: (mode, label) => handleConnectionUI(mode, label),
   onData: (jarak, air, cahaya, rawText) => processSensorData(jarak, air, cahaya, rawText),
+  onAck: (ack, sourceLabel) => handleSerialAck(ack, sourceLabel),
   onRawMessage: (text) => {
     const line = el('rawSerialLine');
     if (line) line.textContent = text;
@@ -214,18 +219,35 @@ function handleConnectionUI(mode) {
     stageLiveLabel.textContent = 'Aktif • USB';
     stageLiveDot.style.background = 'var(--sem-emerald)';
     modalActiveInfo.textContent = 'Tersambung lewat Kabel USB (9600 baud)';
+    appState.lastSyncedSignature = '';
+    setThresholdSyncStatus(
+      'USB aktif. Ubah nilai batas atau klik "Terapkan ke Alat" untuk menyinkronkan ke Arduino.',
+      'muted'
+    );
   } else if (mode === 'mqtt') {
     navPill.classList.add('state-mqtt');
     navText.textContent = 'Aktif • MQTT';
     stageLiveLabel.textContent = 'Aktif • MQTT';
     stageLiveDot.style.background = 'var(--sem-sky)';
     modalActiveInfo.textContent = `Tersambung ke MQTT (${el('mqttTopic').value})`;
+    clearThresholdSyncTimers();
+    appState.lastSyncedSignature = '';
+    setThresholdSyncStatus(
+      'Mode MQTT aktif. Perubahan batas diterapkan di dashboard (hubungkan USB untuk menyimpan ke memori Arduino).',
+      'muted'
+    );
   } else if (mode === 'sim') {
     navPill.classList.add('state-sim');
     navText.textContent = 'Mode Simulasi';
     stageLiveLabel.textContent = 'Mode Simulasi';
     stageLiveDot.style.background = 'var(--sem-amber)';
     modalActiveInfo.textContent = 'Mode Simulasi sedang berjalan';
+    clearThresholdSyncTimers();
+    appState.lastSyncedSignature = '';
+    setThresholdSyncStatus(
+      'Mode Simulasi aktif. Perubahan batas diterapkan di dashboard (hubungkan USB untuk menyimpan ke memori Arduino).',
+      'muted'
+    );
   } else if (mode === 'connecting') {
     navPill.classList.add('state-connecting');
     navText.textContent = 'Menyambungkan...';
@@ -238,6 +260,12 @@ function handleConnectionUI(mode) {
     stageLiveDot.style.background = 'var(--text-tertiary)';
     updateDynamicIsland('idle', 'Belum Tersambung', '');
     el('heroStage').classList.remove('stage-night');
+    clearThresholdSyncTimers();
+    appState.lastSyncedSignature = '';
+    setThresholdSyncStatus(
+      'Atur batas sensor lalu klik Terapkan ke Alat untuk menyinkronkan ke Arduino via USB.',
+      'muted'
+    );
   }
 
   navBtn.textContent = isLive ? 'Koneksi' : 'Sambungkan';
@@ -274,12 +302,60 @@ function updateDynamicIsland(stateKey, title, meta = '') {
 }
 
 // ============================================================================
-// AMBANG BATAS, SWITCH SENSOR & TUKAR PIN A0/A1
+// AMBANG BATAS, SINKRONISASI 2 ARAH USB, SWITCH SENSOR & TUKAR PIN A0/A1
 // ============================================================================
-function getThresholds() {
-  const jarak = Math.min(200, Math.max(5, parseInt(el('cfgJarak').value, 10) || DEFAULT_THRESHOLDS.jarak));
-  const air = Math.min(1000, Math.max(50, parseInt(el('cfgAir').value, 10) || DEFAULT_THRESHOLDS.air));
-  const gelap = Math.min(1000, Math.max(100, parseInt(el('cfgGelap').value, 10) || DEFAULT_THRESHOLDS.gelap));
+function clampThreshold(rawValue, fallback, min, max) {
+  const parsed = parseInt(String(rawValue ?? '').trim(), 10);
+  if (Number.isNaN(parsed)) return fallback;
+  return Math.min(max, Math.max(min, parsed));
+}
+
+function setThresholdSyncStatus(text, type = 'muted') {
+  const box = el('thresholdSyncStatus');
+  if (!box) return;
+  box.textContent = text;
+  box.className = 'status-note';
+  if (type === 'ok') box.classList.add('type-ok');
+  else if (type === 'warn') box.classList.add('type-warn');
+  else if (type === 'err') box.classList.add('type-err');
+}
+
+function clearThresholdSyncTimers() {
+  if (appState.thresholdDebounceTimer) {
+    window.clearTimeout(appState.thresholdDebounceTimer);
+    appState.thresholdDebounceTimer = null;
+  }
+  if (appState.ackTimeoutTimer) {
+    window.clearTimeout(appState.ackTimeoutTimer);
+    appState.ackTimeoutTimer = null;
+  }
+}
+
+function getThresholds({ normalizeInputs = false } = {}) {
+  const jarak = clampThreshold(
+    el('cfgJarak')?.value,
+    DEFAULT_THRESHOLDS.jarak,
+    SENSOR_LIMITS.jarakMin,
+    SENSOR_LIMITS.jarakMax
+  );
+  const air = clampThreshold(
+    el('cfgAir')?.value,
+    DEFAULT_THRESHOLDS.air,
+    SENSOR_LIMITS.airMin,
+    SENSOR_LIMITS.airMax
+  );
+  const gelap = clampThreshold(
+    el('cfgGelap')?.value,
+    DEFAULT_THRESHOLDS.gelap,
+    SENSOR_LIMITS.gelapMin,
+    SENSOR_LIMITS.gelapMax
+  );
+
+  if (normalizeInputs) {
+    if (el('cfgJarak')) el('cfgJarak').value = String(jarak);
+    if (el('cfgAir')) el('cfgAir').value = String(air);
+    if (el('cfgGelap')) el('cfgGelap').value = String(gelap);
+  }
 
   el('showBatasJarak').textContent = jarak;
   el('showBatasAir').textContent = air;
@@ -295,11 +371,197 @@ function getThresholds() {
   return { jarak, air, gelap };
 }
 
-function persistThresholds() {
-  const th = getThresholds();
+function persistThresholds({ normalizeInputs = false } = {}) {
+  const th = getThresholds({ normalizeInputs });
   storage.set(STORAGE_KEYS.cfgJarak, th.jarak);
   storage.set(STORAGE_KEYS.cfgAir, th.air);
   storage.set(STORAGE_KEYS.cfgGelap, th.gelap);
+  return th;
+}
+
+function hasCompleteThresholdInputs() {
+  const specs = [
+    { id: 'cfgJarak', min: SENSOR_LIMITS.jarakMin },
+    { id: 'cfgAir', min: SENSOR_LIMITS.airMin },
+    { id: 'cfgGelap', min: SENSOR_LIMITS.gelapMin },
+  ];
+  return specs.every(({ id, min }) => {
+    const raw = (el(id)?.value ?? '').trim();
+    if (!raw) return false;
+    const num = parseInt(raw, 10);
+    return !Number.isNaN(num) && num >= min;
+  });
+}
+
+function reevaluateLatestReadings() {
+  if (appState.latestReadings) {
+    const { rawJarak, rawAir, rawCahaya } = appState.latestReadings;
+    processSensorData(rawJarak, rawAir, rawCahaya, '', true);
+  } else {
+    const th = getThresholds();
+    twinScene.updateState({
+      batasJarak: th.jarak,
+      batasAir: th.air,
+      batasGelap: th.gelap,
+    });
+    voiceAssistant.evaluateLdrHysteresis(200, th.gelap, el('toggleLdr').checked, Date.now());
+  }
+}
+
+async function applyThresholds({ syncToHardware = true, isAuto = false, isReset = false } = {}) {
+  if (appState.thresholdDebounceTimer) {
+    window.clearTimeout(appState.thresholdDebounceTimer);
+    appState.thresholdDebounceTimer = null;
+  }
+
+  const th = persistThresholds({ normalizeInputs: !isAuto });
+  reevaluateLatestReadings();
+
+  const signature = `${th.jarak},${th.air},${th.gelap}`;
+  const isUsbReady = connManager.getMode() === 'usb' && connManager.hasSerialWriter();
+
+  if (!syncToHardware) return;
+
+  if (!isUsbReady) {
+    if (isReset) {
+      setThresholdSyncStatus(
+        `Batas default (Jarak ≤ ${th.jarak} cm, Air > ${th.air}, Gelap > ${th.gelap}) diterapkan di dashboard (hubungkan USB untuk menyimpan ke memori Arduino)`,
+        'warn'
+      );
+    } else if (!isAuto) {
+      setThresholdSyncStatus(
+        'Batas diterapkan di dashboard (hubungkan USB untuk menyimpan ke memori Arduino)',
+        'warn'
+      );
+    }
+    return;
+  }
+
+  if (isAuto && signature === appState.lastSyncedSignature) {
+    return;
+  }
+
+  if (appState.ackTimeoutTimer) {
+    window.clearTimeout(appState.ackTimeoutTimer);
+    appState.ackTimeoutTimer = null;
+  }
+
+  setThresholdSyncStatus(
+    isReset
+      ? `Mengembalikan batas default ke Arduino (SET:${signature})...`
+      : isAuto
+      ? `Menyinkronkan otomatis ke Arduino (SET:${signature})...`
+      : `Mengirim ke Arduino (SET:${signature})...`,
+    'muted'
+  );
+
+  const res = await connManager.sendThresholds(th.jarak, th.air, th.gelap);
+  if (!res.ok) {
+    setThresholdSyncStatus(res.message, res.noUsb ? 'warn' : 'err');
+    return;
+  }
+
+  appState.lastSyncedSignature = signature;
+  appState.ackTimeoutTimer = window.setTimeout(() => {
+    appState.ackTimeoutTimer = null;
+    if (connManager.getMode() === 'usb') {
+      setThresholdSyncStatus(
+        `Perintah ${res.cmd} terkirim via USB, namun belum ada balasan ACK:SET dari Arduino.`,
+        'warn'
+      );
+    }
+  }, 3000);
+}
+
+function scheduleAutoSyncThresholds() {
+  if (appState.thresholdDebounceTimer) {
+    window.clearTimeout(appState.thresholdDebounceTimer);
+    appState.thresholdDebounceTimer = null;
+  }
+
+  const isUsbReady = connManager.getMode() === 'usb' && connManager.hasSerialWriter();
+  const autoEnabled = Boolean(el('cfgAutoSyncUsb')?.checked);
+
+  if (!isUsbReady) {
+    setThresholdSyncStatus(
+      'Batas diterapkan di dashboard (hubungkan USB untuk menyimpan ke memori Arduino)',
+      'muted'
+    );
+    return;
+  }
+
+  if (!autoEnabled) {
+    setThresholdSyncStatus(
+      'Perubahan tersimpan di dashboard. Klik "Terapkan ke Alat" untuk mengirim ke Arduino.',
+      'warn'
+    );
+    return;
+  }
+
+  if (!hasCompleteThresholdInputs()) {
+    setThresholdSyncStatus(
+      'Melengkapi angka batas... akan dikirim otomatis setelah nilai valid.',
+      'muted'
+    );
+    return;
+  }
+
+  appState.thresholdDebounceTimer = window.setTimeout(() => {
+    appState.thresholdDebounceTimer = null;
+    applyThresholds({ syncToHardware: true, isAuto: true });
+  }, SENSOR_LIMITS.usbAutoSyncDebounceMs);
+}
+
+function handleSerialAck(ack) {
+  if (!ack) return;
+
+  if (ack.type === 'set') {
+    if (appState.ackTimeoutTimer) {
+      window.clearTimeout(appState.ackTimeoutTimer);
+      appState.ackTimeoutTimer = null;
+    }
+
+    if (ack.valid) {
+      const j = clampThreshold(ack.jarak, DEFAULT_THRESHOLDS.jarak, SENSOR_LIMITS.jarakMin, SENSOR_LIMITS.jarakMax);
+      const a = clampThreshold(ack.air, DEFAULT_THRESHOLDS.air, SENSOR_LIMITS.airMin, SENSOR_LIMITS.airMax);
+      const g = clampThreshold(ack.gelap, DEFAULT_THRESHOLDS.gelap, SENSOR_LIMITS.gelapMin, SENSOR_LIMITS.gelapMax);
+
+      if (el('cfgJarak')) el('cfgJarak').value = String(j);
+      if (el('cfgAir')) el('cfgAir').value = String(a);
+      if (el('cfgGelap')) el('cfgGelap').value = String(g);
+
+      appState.lastSyncedSignature = `${j},${a},${g}`;
+      persistThresholds({ normalizeInputs: false });
+      reevaluateLatestReadings();
+
+      setThresholdSyncStatus(
+        `Tersinkron ke Arduino (Jarak ≤ ${j} cm, Air > ${a}, Gelap > ${g})`,
+        'ok'
+      );
+    } else {
+      setThresholdSyncStatus(`Konfirmasi diterima dari Arduino (${ack.raw})`, 'ok');
+    }
+    return;
+  }
+
+  if (ack.type === 'mode') {
+    const fb = el('controlFeedback');
+    if (!fb) return;
+    const token = (ack.mode || '').toUpperCase();
+    const labelMap = {
+      '1': 'Alarm Manual Aktif (1)',
+      ON: 'Alarm Manual Aktif',
+      MANUAL_ON: 'Alarm Manual Aktif',
+      '0': 'Alarm Manual Mati (0)',
+      OFF: 'Alarm Manual Mati',
+      MANUAL_OFF: 'Alarm Manual Mati',
+      A: 'Mode Otomatis (A)',
+      AUTO: 'Mode Otomatis',
+    };
+    const label = labelMap[token] || ack.mode || 'Dikonfirmasi';
+    fb.textContent = `Tersinkron ke Arduino: ${label} (${ack.raw})`;
+    fb.className = 'status-note type-ok';
+  }
 }
 
 function syncSensorCardsUI() {
@@ -387,18 +649,31 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
   // Evaluasi Histeresis LDR
   const hyst = voiceAssistant.evaluateLdrHysteresis(cahaya, th.gelap, lOn, nowMs);
 
-  // 1. Kartu Sensor Jarak (Sky #0EA5E9 / Warm Amber saat Halangan)
-  const isNear = uOn && jarak > 0 && jarak < th.jarak;
+  // 1. Kartu Sensor Jarak (Sky #0EA5E9 / Warm Amber saat Halangan, skala penuh 0–400 cm)
+  const isOutOfRange =
+    uOn && (jarak >= SENSOR_LIMITS.outOfRangeSentinel || jarak > SENSOR_LIMITS.ultrasonicMax);
+  const isNear = uOn && !isOutOfRange && jarak > 0 && jarak <= th.jarak;
   const barJarak = el('barJarak');
   if (uOn) {
-    numberAnimator.setNumber(el('valJarak'), jarak);
-    const pct = Math.min(100, Math.max(0, (Math.min(jarak, 120) / 120) * 100));
-    barJarak.style.width = `${pct.toFixed(1)}%`;
-    barJarak.style.backgroundColor = isNear ? 'var(--sem-amber)' : 'var(--sem-sky)';
-    barJarak.style.boxShadow = isNear
-      ? '0 0 12px rgba(245, 158, 11, 0.45)'
-      : '0 0 10px rgba(14, 165, 233, 0.35)';
-    setCalmBadge('txtJarakStatus', isNear ? 'Halangan Dekat' : 'Aman', isNear ? 'pill-warn' : 'pill-ok');
+    if (isOutOfRange) {
+      numberAnimator.setText(el('valJarak'), '>400');
+      barJarak.style.width = '100%';
+      barJarak.style.backgroundColor = 'var(--sem-sky)';
+      barJarak.style.boxShadow = '0 0 10px rgba(14, 165, 233, 0.35)';
+      setCalmBadge('txtJarakStatus', 'Di luar jangkauan > 400 cm', 'pill-ok');
+    } else {
+      numberAnimator.setNumber(el('valJarak'), jarak);
+      const pct = Math.min(
+        100,
+        Math.max(0, (Math.min(jarak, SENSOR_LIMITS.ultrasonicMax) / SENSOR_LIMITS.ultrasonicMax) * 100)
+      );
+      barJarak.style.width = `${pct.toFixed(1)}%`;
+      barJarak.style.backgroundColor = isNear ? 'var(--sem-amber)' : 'var(--sem-sky)';
+      barJarak.style.boxShadow = isNear
+        ? '0 0 12px rgba(245, 158, 11, 0.45)'
+        : '0 0 10px rgba(14, 165, 233, 0.35)';
+      setCalmBadge('txtJarakStatus', isNear ? 'Halangan Dekat' : 'Aman', isNear ? 'pill-warn' : 'pill-ok');
+    }
   } else {
     numberAnimator.setText(el('valJarak'), 'Off');
     barJarak.style.width = '0%';
@@ -530,7 +805,7 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
     appState.lastLogTime = nowMs;
     appendLog({
       time: timeStr,
-      jarak: uOn ? `${jarak} cm` : 'Off',
+      jarak: !uOn ? 'Off' : isOutOfRange ? '> 400 cm' : `${jarak} cm`,
       air: wOn ? String(air) : 'Off',
       cahaya: lOn ? String(cahaya) : 'Off',
       stateKey,
@@ -543,7 +818,7 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
   notifGateway.maybeSendAutoAlert({
     stateKey,
     labelStatus,
-    jarak: uOn ? jarak : 0,
+    jarak: uOn ? (isOutOfRange ? '> 400' : jarak) : 0,
     air: wOn ? air : 0,
     cahaya: lOn ? cahaya : 0,
     timeStr,
@@ -790,20 +1065,22 @@ function bindEvents() {
   document.querySelectorAll('[data-sim-preset]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const p = btn.dataset.simPreset;
+      const th = getThresholds();
+      const safeDist = Math.min(SENSOR_LIMITS.ultrasonicMax, Math.max(85, th.jarak + 40));
       if (p === 'safe') {
-        el('simJarak').value = 85;
+        el('simJarak').value = safeDist;
         el('simAir').value = 35;
         el('simCahaya').value = 210;
       } else if (p === 'obstacle') {
-        el('simJarak').value = 18;
+        el('simJarak').value = Math.max(SENSOR_LIMITS.ultrasonicMin, Math.min(18, th.jarak));
         el('simAir').value = 35;
         el('simCahaya').value = 240;
       } else if (p === 'water') {
-        el('simJarak').value = 65;
+        el('simJarak').value = Math.min(SENSOR_LIMITS.ultrasonicMax, Math.max(65, th.jarak + 25));
         el('simAir').value = 540;
         el('simCahaya').value = 280;
       } else if (p === 'dark') {
-        el('simJarak').value = 85;
+        el('simJarak').value = safeDist;
         el('simAir').value = 30;
         el('simCahaya').value = 780;
       }
@@ -832,15 +1109,56 @@ function bindEvents() {
     syncSensorCardsUI();
   });
 
-  // Batas Peringatan Sensor
+  // Batas Peringatan Sensor + Sinkronisasi 2 Arah Arduino (Manual & Auto-Sync USB 400 ms)
   ['cfgJarak', 'cfgAir', 'cfgGelap'].forEach((id) => {
-    el(id)?.addEventListener('input', () => {
-      persistThresholds();
-      if (appState.latestReadings) {
-        const { rawJarak, rawAir, rawCahaya } = appState.latestReadings;
-        processSensorData(rawJarak, rawAir, rawCahaya, '', true);
+    const input = el(id);
+    if (!input) return;
+
+    input.addEventListener('input', () => {
+      persistThresholds({ normalizeInputs: false });
+      reevaluateLatestReadings();
+      scheduleAutoSyncThresholds();
+    });
+
+    input.addEventListener('change', () => {
+      persistThresholds({ normalizeInputs: true });
+      reevaluateLatestReadings();
+      const isUsbReady = connManager.getMode() === 'usb' && connManager.hasSerialWriter();
+      if (isUsbReady && el('cfgAutoSyncUsb')?.checked) {
+        scheduleAutoSyncThresholds();
       }
     });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyThresholds({ syncToHardware: true, isAuto: false });
+      }
+    });
+  });
+
+  el('btnApplyThresholds')?.addEventListener('click', () => {
+    applyThresholds({ syncToHardware: true, isAuto: false });
+  });
+
+  el('btnResetThresholds')?.addEventListener('click', () => {
+    if (el('cfgJarak')) el('cfgJarak').value = String(DEFAULT_THRESHOLDS.jarak);
+    if (el('cfgAir')) el('cfgAir').value = String(DEFAULT_THRESHOLDS.air);
+    if (el('cfgGelap')) el('cfgGelap').value = String(DEFAULT_THRESHOLDS.gelap);
+    applyThresholds({ syncToHardware: true, isAuto: false, isReset: true });
+  });
+
+  el('cfgAutoSyncUsb')?.addEventListener('change', (e) => {
+    const enabled = Boolean(e.target.checked);
+    storage.set(STORAGE_KEYS.autoSyncUsb, enabled ? '1' : '0');
+    if (connManager.getMode() === 'usb' && connManager.hasSerialWriter()) {
+      setThresholdSyncStatus(
+        enabled
+          ? 'Kirim otomatis via USB aktif (jeda 400 ms).'
+          : 'Kirim otomatis dimatikan. Gunakan tombol "Terapkan ke Alat" untuk mengirim ke Arduino.',
+        'muted'
+      );
+    }
   });
 
   // Perintah 2 Arah USB ('1', '0', 'A')
@@ -963,10 +1281,28 @@ function hydrateSavedConfig() {
   el('voiceDarkInterval').value = vs.darkIntervalSec;
   syncVoiceToggleUI(vs.enabled);
 
-  // Batas Sensor
-  el('cfgJarak').value = storage.getInt(STORAGE_KEYS.cfgJarak, DEFAULT_THRESHOLDS.jarak, 5, 200);
-  el('cfgAir').value = storage.getInt(STORAGE_KEYS.cfgAir, DEFAULT_THRESHOLDS.air, 50, 1000);
-  el('cfgGelap').value = storage.getInt(STORAGE_KEYS.cfgGelap, DEFAULT_THRESHOLDS.gelap, 100, 1000);
+  // Batas Sensor (5–400 cm, 10–1023 ADC) & Opsi Auto-Sync USB
+  el('cfgJarak').value = storage.getInt(
+    STORAGE_KEYS.cfgJarak,
+    DEFAULT_THRESHOLDS.jarak,
+    SENSOR_LIMITS.jarakMin,
+    SENSOR_LIMITS.jarakMax
+  );
+  el('cfgAir').value = storage.getInt(
+    STORAGE_KEYS.cfgAir,
+    DEFAULT_THRESHOLDS.air,
+    SENSOR_LIMITS.airMin,
+    SENSOR_LIMITS.airMax
+  );
+  el('cfgGelap').value = storage.getInt(
+    STORAGE_KEYS.cfgGelap,
+    DEFAULT_THRESHOLDS.gelap,
+    SENSOR_LIMITS.gelapMin,
+    SENSOR_LIMITS.gelapMax
+  );
+  if (el('cfgAutoSyncUsb')) {
+    el('cfgAutoSyncUsb').checked = storage.getBool(STORAGE_KEYS.autoSyncUsb, true);
+  }
 
   // Switch Sensor & Tukar Pin A0/A1
   el('toggleUltrasonic').checked = storage.getBool(STORAGE_KEYS.enUltrasonic, true);

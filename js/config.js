@@ -34,6 +34,20 @@ export const DEFAULT_THRESHOLDS = {
   gelap: 600,
 };
 
+export const SENSOR_LIMITS = {
+  ultrasonicMin: 2,
+  ultrasonicMax: 400,
+  outOfRangeSentinel: 999,
+  jarakMin: 5,
+  jarakMax: 400,
+  airMin: 10,
+  airMax: 1023,
+  gelapMin: 10,
+  gelapMax: 1023,
+  adcMax: 1023,
+  usbAutoSyncDebounceMs: 400,
+};
+
 export const VOICE_DEFAULTS = {
   cooldownSec: 6,
   darkMaxRepeats: 3,
@@ -63,6 +77,7 @@ export const STORAGE_KEYS = {
   cfgJarak: 'iot_cfg_jarak',
   cfgAir: 'iot_cfg_air',
   cfgGelap: 'iot_cfg_gelap',
+  autoSyncUsb: 'iot_cfg_auto_sync_usb',
 };
 
 /**

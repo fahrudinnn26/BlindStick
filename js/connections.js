@@ -3,7 +3,49 @@
  * Mode Simulasi, dan Parser Payload JSON maupun Teks Lama.
  */
 
-import { MQTT_CONFIG, SERIAL_CONFIG, STORAGE_KEYS, storage } from './config.js';
+import {
+  DEFAULT_THRESHOLDS,
+  MQTT_CONFIG,
+  SENSOR_LIMITS,
+  SERIAL_CONFIG,
+  STORAGE_KEYS,
+  storage,
+} from './config.js';
+
+/**
+ * Parse baris konfirmasi (ACK) 2 arah dari firmware Arduino.
+ * Mendukung:
+ * - ACK:SET:<batasJarak>,<batasAir>,<batasGelap>
+ * - ACK:MODE:<mode>
+ *
+ * @param {string} line
+ * @returns {{ type: 'set', valid: boolean, jarak?: number, air?: number, gelap?: number, raw: string } | { type: 'mode', mode: string, raw: string } | null}
+ */
+export function parseAckMessage(line) {
+  const clean = (line || '').trim();
+  if (!clean) return null;
+
+  const setMatch = clean.match(/^ACK:SET:(.*)$/i);
+  if (setMatch) {
+    const parts = setMatch[1].split(',').map((s) => s.trim());
+    if (parts.length >= 3) {
+      const jarak = parseInt(parts[0], 10);
+      const air = parseInt(parts[1], 10);
+      const gelap = parseInt(parts[2], 10);
+      if (!Number.isNaN(jarak) && !Number.isNaN(air) && !Number.isNaN(gelap)) {
+        return { type: 'set', valid: true, jarak, air, gelap, raw: clean };
+      }
+    }
+    return { type: 'set', valid: false, raw: clean };
+  }
+
+  const modeMatch = clean.match(/^ACK:MODE:(.*)$/i);
+  if (modeMatch) {
+    return { type: 'mode', mode: modeMatch[1].trim(), raw: clean };
+  }
+
+  return null;
+}
 
 /**
  * Parse payload dari MQTT atau Serial USB.
@@ -54,6 +96,7 @@ export class ConnectionManager {
   constructor(callbacks = {}) {
     this.onStatusChange = callbacks.onStatusChange || (() => {});
     this.onData = callbacks.onData || (() => {});
+    this.onAck = callbacks.onAck || (() => {});
     this.onRawMessage = callbacks.onRawMessage || (() => {});
     this.onConnectedAnnounce = callbacks.onConnectedAnnounce || (() => {});
     this.onError = callbacks.onError || (() => {});
@@ -90,11 +133,22 @@ export class ConnectionManager {
   }
 
   _handleIncomingLine(line, sourceLabel) {
-    const parsed = parseSensorPayload(line);
+    const clean = (line || '').trim();
+    if (!clean) return;
+
+    // Tangkap balasan konfirmasi ACK:SET: / ACK:MODE: sebelum parsing JSON sensor
+    const ack = parseAckMessage(clean);
+    if (ack) {
+      this.onRawMessage(`[${sourceLabel}] ${ack.raw}`);
+      this.onAck(ack, sourceLabel);
+      return;
+    }
+
+    const parsed = parseSensorPayload(clean);
     if (parsed) {
       this.onData(parsed.jarak, parsed.air, parsed.cahaya, `[${sourceLabel}] ${parsed.clean}`, sourceLabel);
-    } else if ((line || '').trim()) {
-      this.onRawMessage(`${sourceLabel}: ${line.trim()}`);
+    } else {
+      this.onRawMessage(`${sourceLabel}: ${clean}`);
     }
   }
 
@@ -167,11 +221,6 @@ export class ConnectionManager {
       this.port = await navigator.serial.requestPort();
       await this.port.open({ baudRate: SERIAL_CONFIG.baudRate });
 
-      this.keepReading = true;
-      this._setMode('usb', 'USB Terhubung', `${SERIAL_CONFIG.baudRate} baud`);
-      this.onRawMessage(`Port USB Serial terbuka pada ${SERIAL_CONFIG.baudRate} baud.`);
-      this.onConnectedAnnounce('usb');
-
       const textEncoder = new TextEncoderStream();
       textEncoder.readable.pipeTo(this.port.writable).catch(() => {});
       this.writer = textEncoder.writable.getWriter();
@@ -179,6 +228,11 @@ export class ConnectionManager {
       const textDecoder = new TextDecoderStream();
       this.port.readable.pipeTo(textDecoder.writable).catch(() => {});
       this.reader = textDecoder.readable.getReader();
+
+      this.keepReading = true;
+      this._setMode('usb', 'USB Terhubung', `${SERIAL_CONFIG.baudRate} baud`);
+      this.onRawMessage(`Port USB Serial terbuka pada ${SERIAL_CONFIG.baudRate} baud.`);
+      this.onConnectedAnnounce('usb');
 
       // Mulai loop pembacaan stream secara asinkron
       this._readSerialLoop();
@@ -234,6 +288,65 @@ export class ConnectionManager {
       return { ok: true, message: `Perintah "${cmd}" berhasil dikirim ke Arduino.` };
     } catch (err) {
       return { ok: false, message: `Gagal mengirim perintah serial: ${err.message}` };
+    }
+  }
+
+  /**
+   * Kirim kalibrasi ambang batas sensor 2 arah ke Arduino:
+   * SET:<batasJarak>,<batasAir>,<batasGelap>\n
+   */
+  async sendThresholds(jarak, air, gelap) {
+    const numJ = Math.round(Number(jarak));
+    const numA = Math.round(Number(air));
+    const numG = Math.round(Number(gelap));
+    const j = Math.min(
+      SENSOR_LIMITS.jarakMax,
+      Math.max(SENSOR_LIMITS.jarakMin, Number.isFinite(numJ) ? numJ : DEFAULT_THRESHOLDS.jarak)
+    );
+    const a = Math.min(
+      SENSOR_LIMITS.airMax,
+      Math.max(SENSOR_LIMITS.airMin, Number.isFinite(numA) ? numA : DEFAULT_THRESHOLDS.air)
+    );
+    const g = Math.min(
+      SENSOR_LIMITS.gelapMax,
+      Math.max(SENSOR_LIMITS.gelapMin, Number.isFinite(numG) ? numG : DEFAULT_THRESHOLDS.gelap)
+    );
+    const cmd = `SET:${j},${a},${g}`;
+
+    if (!this.writer || this.mode !== 'usb') {
+      return {
+        ok: false,
+        noUsb: true,
+        cmd,
+        jarak: j,
+        air: a,
+        gelap: g,
+        message: 'Batas diterapkan di dashboard (hubungkan USB untuk menyimpan ke memori Arduino)',
+      };
+    }
+
+    try {
+      await this.writer.write(`${cmd}\n`);
+      this.onRawMessage(`Sinkronisasi batas dikirim (USB): ${cmd}`);
+      return {
+        ok: true,
+        noUsb: false,
+        cmd,
+        jarak: j,
+        air: a,
+        gelap: g,
+        message: `Mengirim ${cmd} ke Arduino... menunggu konfirmasi.`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        noUsb: false,
+        cmd,
+        jarak: j,
+        air: a,
+        gelap: g,
+        message: `Gagal mengirim ${cmd} ke Arduino: ${err.message}`,
+      };
     }
   }
 

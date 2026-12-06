@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { DEFAULT_THRESHOLDS, SENSOR_LIMITS } from './config.js';
 
 // Framing lensa telephoto 34 deg agar seluruh tongkat (y: 0.00..2.47) selalu utuh,
 // proporsional, dan terpusat sempurna dengan jarak aman dari Dynamic Island & kontrol bawah
@@ -411,6 +412,7 @@ export class DigitalTwinScene {
     this.powerUpProgress = null;
     this._tempCamGoal = new THREE.Vector3();
     this._tempTargetGoal = new THREE.Vector3();
+    this._tempBouncePos = new THREE.Vector3();
     this._tempCriticalColor = new THREE.Color(0xf43f5e);
     this._tempFloorColor = new THREE.Color();
     this._tempHemiSky = new THREE.Color();
@@ -1467,14 +1469,31 @@ export class DigitalTwinScene {
       lightLerp
     );
 
-    const isObstacle = s.connected && s.obstacleActive && s.uOn;
-    const isCritical = isObstacle && s.jarak < s.batasJarak * 0.5;
+    const activeThreshold = THREE.MathUtils.clamp(
+      Number(s.batasJarak) || DEFAULT_THRESHOLDS.jarak,
+      SENSOR_LIMITS.jarakMin,
+      SENSOR_LIMITS.jarakMax
+    );
+    const isOutOfRange =
+      s.jarak <= 0 ||
+      s.jarak >= SENSOR_LIMITS.outOfRangeSentinel ||
+      s.jarak > SENSOR_LIMITS.ultrasonicMax;
+    const validJarak = isOutOfRange
+      ? SENSOR_LIMITS.ultrasonicMax
+      : THREE.MathUtils.clamp(s.jarak, SENSOR_LIMITS.ultrasonicMin, SENSOR_LIMITS.ultrasonicMax);
+
+    const isObstacle = s.connected && s.obstacleActive && s.uOn && !isOutOfRange;
+    const isCritical = isObstacle && validJarak <= activeThreshold * 0.5;
     const targetBounceColor = isCritical ? this._tempCriticalColor : lightPreset.bounceColor;
     const targetBounceInt = (s.connected ? lightPreset.bounceInt : 0.03) * THREE.MathUtils.lerp(1.0, 0.55, lf);
 
     this.accentBounceLight.color.lerp(targetBounceColor, lightLerp);
     this.accentBounceLight.intensity = THREE.MathUtils.lerp(this.accentBounceLight.intensity, targetBounceInt, lightLerp);
-    this.accentBounceLight.position.lerp(lightPreset.bouncePos, lightLerp);
+    this._tempBouncePos.copy(lightPreset.bouncePos);
+    if (isObstacle) {
+      this._tempBouncePos.z = THREE.MathUtils.clamp(this.smooth.obstacleZ * 0.65, 0.65, 1.72);
+    }
+    this.accentBounceLight.position.lerp(this._tempBouncePos, lightLerp);
 
     // 4. LED Heartbeat Gagang & Recessed Status Bar
     if (s.connected) {
@@ -1525,22 +1544,45 @@ export class DigitalTwinScene {
     this.volumetricConeMat.uniforms.uOpacity.value = this.smooth.ledPower * (s.darkActive ? 0.66 : 0.16);
     this.floorLightPoolMat.opacity = this.smooth.ledPower * (s.darkActive ? 0.76 : 0.16);
 
-    // 6. Gelombang Radar Ultrasonik & Bidang Halangan Hologram Proporsional
+    // 6. Gelombang Radar Ultrasonik & Bidang Halangan Hologram Dinamis (5–400 cm)
     const radarWorldPos = new THREE.Vector3();
     this.radarOrigin.getWorldPosition(radarWorldPos);
 
     const isScanning = s.connected && s.uOn;
 
-    let radarSpeed = 0.48;
-    if (isObstacle) {
-      const closeness = 1 - Math.min(1, Math.max(0, s.jarak / Math.max(s.batasJarak, 10)));
-      radarSpeed = 1.2 + closeness * 2.4;
-    }
+    // Skala jangkauan visual mengikuti batasJarak aktif (5..400 cm) secara non-linear
+    // agar zona dekat tetap presisi dan rentang hingga 4 meter tetap proporsional di frame.
+    const thresholdSpanNorm = Math.sqrt(
+      (activeThreshold - SENSOR_LIMITS.jarakMin) /
+        (SENSOR_LIMITS.jarakMax - SENSOR_LIMITS.jarakMin)
+    );
+    const nearZ = 0.70;
+    const farZ = THREE.MathUtils.lerp(1.65, 2.55, thresholdSpanNorm);
+    const relSpan = Math.max(1, activeThreshold - SENSOR_LIMITS.ultrasonicMin);
+    const relRatio = THREE.MathUtils.clamp(
+      (validJarak - SENSOR_LIMITS.ultrasonicMin) / relSpan,
+      0,
+      1
+    );
+    const closeness = 1 - relRatio;
+    const scanProximity = isOutOfRange ? 0 : 1 - validJarak / SENSOR_LIMITS.ultrasonicMax;
+
+    const radarSpeed = isObstacle
+      ? 1.05 + closeness * 2.55
+      : 0.46 + scanProximity * 0.34;
     this.smooth.radarPhase = (this.smooth.radarPhase + dt * radarSpeed) % 1;
 
-    const clampedJarak = Math.max(2, Math.min(s.batasJarak, s.jarak));
-    const ratio = (clampedJarak - 2) / Math.max(1, s.batasJarak - 2);
-    const targetObsZ = 0.74 + ratio * 1.56;
+    const targetObsZ = isObstacle
+      ? THREE.MathUtils.lerp(nearZ, farZ, Math.pow(relRatio, 0.85))
+      : THREE.MathUtils.lerp(
+          farZ,
+          2.85,
+          THREE.MathUtils.clamp(
+            (validJarak - activeThreshold) / Math.max(1, SENSOR_LIMITS.ultrasonicMax - activeThreshold),
+            0,
+            1
+          )
+        );
     this.smooth.obstacleZ = THREE.MathUtils.lerp(this.smooth.obstacleZ, targetObsZ, dt * 6.2);
     this.smooth.obstacleAlpha = THREE.MathUtils.lerp(
       this.smooth.obstacleAlpha,
@@ -1549,8 +1591,14 @@ export class DigitalTwinScene {
     );
 
     const maxTravel = isObstacle
-      ? Math.max(0.35, this.smooth.obstacleZ - radarWorldPos.z - 0.08)
-      : 1.5;
+      ? Math.max(0.32, this.smooth.obstacleZ - radarWorldPos.z - 0.08)
+      : THREE.MathUtils.lerp(1.25, 2.38, thresholdSpanNorm);
+    const ringGrow = isObstacle
+      ? THREE.MathUtils.lerp(2.70, 1.95, closeness)
+      : THREE.MathUtils.lerp(1.65, 2.40, thresholdSpanNorm);
+    const peakAlpha = isObstacle
+      ? THREE.MathUtils.lerp(0.56, 0.90, closeness)
+      : THREE.MathUtils.lerp(0.24, 0.34, lf) + scanProximity * 0.14;
     const waveHex = isCritical ? 0xf43f5e : isObstacle ? 0xf59e0b : 0x0ea5e9;
 
     this.radarWaves.forEach((w) => {
@@ -1560,11 +1608,9 @@ export class DigitalTwinScene {
       }
       const p = (this.smooth.radarPhase + w.offset) % 1;
       w.mesh.position.set(radarWorldPos.x, radarWorldPos.y, radarWorldPos.z + p * maxTravel);
-      const scale = 0.5 + p * (isObstacle ? 2.45 : 1.85);
+      const scale = 0.48 + p * ringGrow;
       w.mesh.scale.set(scale, scale, 1);
       w.mat.color.setHex(waveHex);
-
-      const peakAlpha = isObstacle ? 0.80 : THREE.MathUtils.lerp(0.28, 0.36, lf);
       w.mat.opacity = Math.sin(p * Math.PI) * peakAlpha;
     });
 

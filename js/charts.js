@@ -3,6 +3,12 @@
  * Kurva mulus (smooth cubic Bezier), area gradient tipis, grid samar, dan tooltip hover bersih.
  */
 
+import { DEFAULT_THRESHOLDS, SENSOR_LIMITS } from './config.js';
+
+const CHART_PAD = { top: 20, right: 16, bottom: 28, left: 40 };
+const MAX_JARAK_CM = SENSOR_LIMITS.ultrasonicMax;
+const MAX_ADC = SENSOR_LIMITS.adcMax;
+
 export class TelemetryChart {
   constructor(canvasEl, options = {}) {
     this.canvas = canvasEl;
@@ -24,10 +30,8 @@ export class TelemetryChart {
     this.canvas.addEventListener('mousemove', (e) => {
       if (this.points.length < 2) return;
       const rect = this.canvas.getBoundingClientRect();
-      const padLeft = 38;
-      const padRight = 16;
-      const plotW = Math.max(1, rect.width - padLeft - padRight);
-      const relX = e.clientX - rect.left - padLeft;
+      const plotW = Math.max(1, rect.width - CHART_PAD.left - CHART_PAD.right);
+      const relX = e.clientX - rect.left - CHART_PAD.left;
       const ratio = Math.min(1, Math.max(0, relX / plotW));
       const idx = Math.round(ratio * (this.points.length - 1));
       if (idx !== this.hoverIndex) {
@@ -54,13 +58,20 @@ export class TelemetryChart {
   }
 
   pushPoint({ jarak, air, cahaya, timeLabel }) {
+    const rawJarak = Number(jarak) || 0;
+    const rawAir = Number(air) || 0;
+    const rawCahaya = Number(cahaya) || 0;
+    const isOutOfRange =
+      rawJarak >= SENSOR_LIMITS.outOfRangeSentinel || rawJarak > MAX_JARAK_CM;
+
     this.points.push({
-      jarak: Math.min(120, Math.max(0, Number(jarak) || 0)),
-      airScaled: Math.min(112, Math.max(0, (Number(air) || 0) / 9.2)),
-      cahayaScaled: Math.min(112, Math.max(0, (Number(cahaya) || 0) / 9.2)),
-      rawJarak: Number(jarak) || 0,
-      rawAir: Number(air) || 0,
-      rawCahaya: Number(cahaya) || 0,
+      jarakNorm: isOutOfRange ? 1 : Math.min(1, Math.max(0, rawJarak / MAX_JARAK_CM)),
+      airNorm: Math.min(1, Math.max(0, rawAir / MAX_ADC)),
+      cahayaNorm: Math.min(1, Math.max(0, rawCahaya / MAX_ADC)),
+      rawJarak,
+      rawAir,
+      rawCahaya,
+      isOutOfRange,
       timeLabel: timeLabel || '',
     });
 
@@ -80,10 +91,22 @@ export class TelemetryChart {
   }
 
   setThresholds({ jarak, air, gelap }) {
+    const numJarak = Number(jarak);
+    const numAir = Number(air);
+    const numGelap = Number(gelap);
     this.thresholds = {
-      jarak: Number(jarak) || 40,
-      air: Number(air) || 300,
-      cahaya: Number(gelap) || 600,
+      jarak: Math.min(
+        MAX_JARAK_CM,
+        Math.max(SENSOR_LIMITS.jarakMin, Number.isFinite(numJarak) ? numJarak : DEFAULT_THRESHOLDS.jarak)
+      ),
+      air: Math.min(
+        MAX_ADC,
+        Math.max(SENSOR_LIMITS.airMin, Number.isFinite(numAir) ? numAir : DEFAULT_THRESHOLDS.air)
+      ),
+      cahaya: Math.min(
+        MAX_ADC,
+        Math.max(SENSOR_LIMITS.gelapMin, Number.isFinite(numGelap) ? numGelap : DEFAULT_THRESHOLDS.gelap)
+      ),
     };
     this.draw();
   }
@@ -111,13 +134,15 @@ export class TelemetryChart {
   /**
    * Gambar kurva halus Catmull-Rom -> Cubic Bezier ala Apple Health
    */
-  _traceSmoothPath(ctx, coords) {
+  _traceSmoothPath(ctx, coords, minY = -Infinity, maxY = Infinity) {
     if (coords.length < 2) return;
     ctx.moveTo(coords[0].x, coords[0].y);
     if (coords.length === 2) {
       ctx.lineTo(coords[1].x, coords[1].y);
       return;
     }
+
+    const clampY = (y) => Math.min(maxY, Math.max(minY, y));
 
     for (let i = 0; i < coords.length - 1; i++) {
       const p0 = coords[Math.max(0, i - 1)];
@@ -126,9 +151,9 @@ export class TelemetryChart {
       const p3 = coords[Math.min(coords.length - 1, i + 2)];
 
       const cp1x = p1.x + (p2.x - p0.x) / 6;
-      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp1y = clampY(p1.y + (p2.y - p0.y) / 6);
       const cp2x = p2.x - (p3.x - p1.x) / 6;
-      const cp2y = p2.y - (p3.y - p1.y) / 6;
+      const cp2y = clampY(p2.y - (p3.y - p1.y) / 6);
 
       ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
     }
@@ -155,11 +180,11 @@ export class TelemetryChart {
     ctx.clearRect(0, 0, cssW, cssH);
 
     const tokens = this._readTokens();
-    const pad = { top: 20, right: 16, bottom: 28, left: 38 };
+    const pad = CHART_PAD;
     const plotW = Math.max(10, cssW - pad.left - pad.right);
     const plotH = Math.max(10, cssH - pad.top - pad.bottom);
 
-    // 1. Garis Grid Horizontal Sangat Samar (Apple Health minimal style)
+    // 1. Garis Grid Horizontal Sangat Samar (Skala penuh 0–400 cm)
     ctx.font = '500 10.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
@@ -177,7 +202,7 @@ export class TelemetryChart {
       ctx.stroke();
 
       ctx.fillStyle = tokens.axis;
-      ctx.fillText(String(Math.round(ratio * 120)), pad.left - 8, y);
+      ctx.fillText(String(Math.round(ratio * MAX_JARAK_CM)), pad.left - 8, y);
     }
 
     if (this.points.length < 2) {
@@ -195,16 +220,41 @@ export class TelemetryChart {
 
     const totalSlots = Math.max(this.points.length - 1, 1);
     const getX = (idx) => pad.left + (idx / totalSlots) * plotW;
-    const getY = (val, maxVal) => {
-      const norm = Math.min(1, Math.max(0, val / maxVal));
+    const getY = (normVal) => {
+      const norm = Math.min(1, Math.max(0, normVal));
       return pad.top + plotH - norm * plotH;
     };
 
-    // 2. Gambar Kurva Halus + Area Gradient Tipis
-    const drawSeries = (key, color, maxVal, fillAlpha) => {
+    // Garis referensi halus untuk ambang batas jarak aktif (0–400 cm)
+    if (this.visibility.jarak) {
+      const thY = Math.round(getY(this.thresholds.jarak / MAX_JARAK_CM)) + 0.5;
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = this._hexToRgba(tokens.jarak, 0.34);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, thY);
+      ctx.lineTo(pad.left + plotW, thY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = this._hexToRgba(tokens.jarak, 0.8);
+      ctx.font = '600 9.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.textAlign = 'right';
+      const labelBelow = thY - pad.top < 14;
+      ctx.textBaseline = labelBelow ? 'top' : 'bottom';
+      ctx.fillText(
+        `Batas ≤ ${this.thresholds.jarak} cm`,
+        pad.left + plotW - 4,
+        labelBelow ? thY + 3 : thY - 3
+      );
+      ctx.restore();
+    }
+
+    // 2. Gambar Kurva Halus + Area Gradient Tipis (ternormalisasi 0..1)
+    const drawSeries = (key, color, fillAlpha) => {
       const coords = this.points.map((pt, idx) => ({
         x: getX(idx),
-        y: getY(pt[key], maxVal),
+        y: getY(pt[key]),
       }));
 
       // Area gradient halus
@@ -215,7 +265,7 @@ export class TelemetryChart {
       ctx.beginPath();
       ctx.moveTo(coords[0].x, pad.top + plotH);
       ctx.lineTo(coords[0].x, coords[0].y);
-      this._traceSmoothPath(ctx, coords);
+      this._traceSmoothPath(ctx, coords, pad.top, pad.top + plotH);
       ctx.lineTo(coords[coords.length - 1].x, pad.top + plotH);
       ctx.closePath();
       ctx.fillStyle = grad;
@@ -223,7 +273,7 @@ export class TelemetryChart {
 
       // Garis kurva utama
       ctx.beginPath();
-      this._traceSmoothPath(ctx, coords);
+      this._traceSmoothPath(ctx, coords, pad.top, pad.top + plotH);
       ctx.strokeStyle = color;
       ctx.lineWidth = 2.25;
       ctx.lineJoin = 'round';
@@ -243,9 +293,9 @@ export class TelemetryChart {
       ctx.fill();
     };
 
-    if (this.visibility.cahaya) drawSeries('cahayaScaled', tokens.cahaya, 120, 0.14);
-    if (this.visibility.air) drawSeries('airScaled', tokens.air, 120, 0.15);
-    if (this.visibility.jarak) drawSeries('jarak', tokens.jarak, 120, 0.18);
+    if (this.visibility.cahaya) drawSeries('cahayaNorm', tokens.cahaya, 0.14);
+    if (this.visibility.air) drawSeries('airNorm', tokens.air, 0.15);
+    if (this.visibility.jarak) drawSeries('jarakNorm', tokens.jarak, 0.18);
 
     // 3. Label Waktu Minimalis di Sumbu X
     ctx.fillStyle = tokens.axis;
@@ -275,14 +325,19 @@ export class TelemetryChart {
       ctx.stroke();
       ctx.restore();
 
+      const jarakLabel = this.visibility.jarak
+        ? pt.isOutOfRange
+          ? '> 400 cm'
+          : `${pt.rawJarak} cm`
+        : 'Off';
       const lines = [
         pt.timeLabel || '--:--:--',
-        `Jarak: ${this.visibility.jarak ? pt.rawJarak + ' cm' : 'Off'}`,
+        `Jarak: ${jarakLabel}`,
         `Air: ${this.visibility.air ? pt.rawAir + ' ADC' : 'Off'}`,
         `Cahaya: ${this.visibility.cahaya ? pt.rawCahaya + ' ADC' : 'Off'}`,
       ];
 
-      const boxW = 136;
+      const boxW = 144;
       const boxH = 80;
       const boxX = hx + 12 + boxW > pad.left + plotW ? hx - boxW - 12 : hx + 12;
       const boxY = pad.top + 8;

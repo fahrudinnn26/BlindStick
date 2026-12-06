@@ -233,7 +233,7 @@
             </label>
             <strong id="simJarakOut">75 cm</strong>
           </div>
-          <input type="range" id="simJarak" min="2" max="120" value="75" />
+          <input type="range" id="simJarak" min="2" max="400" value="75" />
         </div>
 
         <div class="sim-slider-tile">
@@ -329,7 +329,7 @@
 
           <div class="sensor-status-row">
             <span id="txtJarakStatus" class="calm-badge">Menunggu</span>
-            <span class="sensor-threshold-note">Batas &lt; <strong id="showBatasJarak">40</strong> cm</span>
+            <span class="sensor-threshold-note">Batas &le; <strong id="showBatasJarak">40</strong> cm</span>
           </div>
 
           <div class="linear-meter">
@@ -633,21 +633,39 @@
 
             <div class="settings-group">
               <div class="settings-row settings-row-stack">
-                <div class="settings-label">Batas Peringatan Sensor</div>
+                <div>
+                  <div class="settings-label">Batas Peringatan Sensor</div>
+                  <div class="settings-desc">Jarak 5&ndash;400 cm (&le;) &middot; Air &amp; Gelap LDR 10&ndash;1023 ADC (&gt;). Tersimpan otomatis di browser.</div>
+                </div>
                 <div class="form-grid-3" style="margin-top: 6px;">
                   <div class="field-col">
-                    <label for="cfgJarak">Jarak (cm)</label>
-                    <input type="number" id="cfgJarak" class="field-input" value="40" min="5" max="200" />
+                    <label for="cfgJarak">Batas Jarak (cm)</label>
+                    <input type="number" id="cfgJarak" class="field-input" value="40" min="5" max="400" step="1" />
                   </div>
                   <div class="field-col">
-                    <label for="cfgAir">Air (ADC)</label>
-                    <input type="number" id="cfgAir" class="field-input" value="300" min="50" max="1000" />
+                    <label for="cfgAir">Batas Air (ADC)</label>
+                    <input type="number" id="cfgAir" class="field-input" value="300" min="10" max="1023" step="1" />
                   </div>
                   <div class="field-col">
-                    <label for="cfgGelap">Gelap (ADC)</label>
-                    <input type="number" id="cfgGelap" class="field-input" value="600" min="100" max="1000" />
+                    <label for="cfgGelap">Batas Gelap LDR (ADC)</label>
+                    <input type="number" id="cfgGelap" class="field-input" value="600" min="10" max="1023" step="1" />
                   </div>
                 </div>
+                <div class="action-row" style="margin-top: 8px;">
+                  <button type="button" id="btnApplyThresholds" class="btn-pill btn-sm btn-primary">Terapkan ke Alat</button>
+                  <button type="button" id="btnResetThresholds" class="btn-pill btn-sm btn-subtle">Reset Default</button>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Kirim Otomatis via USB</div>
+                  <div class="settings-desc">Sinkronkan perubahan batas ke Arduino secara otomatis (jeda 400 ms) saat terhubung USB Langsung.</div>
+                </div>
+                <label class="ios-switch" title="Kirim otomatis batas sensor saat tersambung via USB Langsung">
+                  <input type="checkbox" id="cfgAutoSyncUsb" checked />
+                  <span class="ios-switch-track"></span>
+                </label>
               </div>
 
               <div class="settings-row">
@@ -660,6 +678,10 @@
                   <span class="ios-switch-track"></span>
                 </label>
               </div>
+            </div>
+
+            <div id="thresholdSyncStatus" class="status-note" role="status" aria-live="polite">
+              Atur batas sensor lalu klik Terapkan ke Alat untuk menyinkronkan ke Arduino via USB.
             </div>
           </div>
 
