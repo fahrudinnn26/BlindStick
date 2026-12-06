@@ -18,43 +18,115 @@ export class TelemetryChart {
     this.visibility = { jarak: true, air: true, cahaya: true };
     this.thresholds = { jarak: 40, air: 300, cahaya: 600 };
     this.hoverIndex = -1;
+    this.isVisible = true;
+    this._dirty = true;
+    this._drawRafId = null;
+    this._hoverRafId = null;
+    this._cachedRect = null;
+    this._cachedTokens = null;
+    this._pendingClientX = 0;
 
     if (this.canvas) {
       this._bindEvents();
       this._setupResizeObserver();
+      this._setupVisibilityObserver();
       this.draw();
     }
   }
 
   _bindEvents() {
-    this.canvas.addEventListener('mousemove', (e) => {
+    const invalidateRect = () => {
+      this._cachedRect = null;
+    };
+
+    this.canvas.addEventListener(
+      'pointerenter',
+      () => {
+        this._cachedRect = this.canvas.getBoundingClientRect();
+      },
+      { passive: true }
+    );
+
+    const flushHover = () => {
+      this._hoverRafId = null;
       if (this.points.length < 2) return;
-      const rect = this.canvas.getBoundingClientRect();
+      if (!this._cachedRect) {
+        this._cachedRect = this.canvas.getBoundingClientRect();
+      }
+      const rect = this._cachedRect;
+      if (!rect || rect.width <= 0) return;
       const plotW = Math.max(1, rect.width - CHART_PAD.left - CHART_PAD.right);
-      const relX = e.clientX - rect.left - CHART_PAD.left;
+      const relX = this._pendingClientX - rect.left - CHART_PAD.left;
       const ratio = Math.min(1, Math.max(0, relX / plotW));
       const idx = Math.round(ratio * (this.points.length - 1));
       if (idx !== this.hoverIndex) {
         this.hoverIndex = idx;
         this.draw();
       }
-    });
+    };
 
-    this.canvas.addEventListener('mouseleave', () => {
+    this.canvas.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType === 'touch' || this.points.length < 2) return;
+        this._pendingClientX = e.clientX;
+        if (this._hoverRafId === null) {
+          this._hoverRafId = window.requestAnimationFrame(flushHover);
+        }
+      },
+      { passive: true }
+    );
+
+    const clearHover = () => {
+      if (this._hoverRafId !== null) {
+        window.cancelAnimationFrame(this._hoverRafId);
+        this._hoverRafId = null;
+      }
+      this._cachedRect = null;
       if (this.hoverIndex !== -1) {
         this.hoverIndex = -1;
         this.draw();
       }
-    });
+    };
+
+    this.canvas.addEventListener('pointerleave', clearHover, { passive: true });
+    this.canvas.addEventListener('pointercancel', clearHover, { passive: true });
+    window.addEventListener('scroll', invalidateRect, { passive: true });
   }
 
   _setupResizeObserver() {
-    const redraw = () => this.draw();
+    const redraw = () => {
+      this._cachedRect = null;
+      this.draw();
+    };
     if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
       this.resizeObserver = new ResizeObserver(redraw);
       this.resizeObserver.observe(this.canvas.parentElement);
     }
-    window.addEventListener('resize', redraw);
+    window.addEventListener('resize', redraw, { passive: true });
+  }
+
+  _setupVisibilityObserver() {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const target = this.canvas.parentElement || this.canvas;
+    this.visibilityObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        const wasVisible = this.isVisible;
+        this.isVisible = Boolean(entry.isIntersecting);
+        if (this.isVisible && (!wasVisible || this._dirty)) {
+          this.draw();
+        }
+      },
+      { rootMargin: '80px 0px', threshold: 0.01 }
+    );
+    this.visibilityObserver.observe(target);
+  }
+
+  invalidateTheme() {
+    this._cachedTokens = null;
+    this.draw();
   }
 
   pushPoint({ jarak, air, cahaya, timeLabel }) {
@@ -82,11 +154,17 @@ export class TelemetryChart {
   }
 
   setVisibility({ jarak, air, cahaya }) {
-    this.visibility = {
-      jarak: Boolean(jarak),
-      air: Boolean(air),
-      cahaya: Boolean(cahaya),
-    };
+    const nextJ = Boolean(jarak);
+    const nextA = Boolean(air);
+    const nextC = Boolean(cahaya);
+    if (
+      this.visibility.jarak === nextJ &&
+      this.visibility.air === nextA &&
+      this.visibility.cahaya === nextC
+    ) {
+      return;
+    }
+    this.visibility = { jarak: nextJ, air: nextA, cahaya: nextC };
     this.draw();
   }
 
@@ -94,20 +172,26 @@ export class TelemetryChart {
     const numJarak = Number(jarak);
     const numAir = Number(air);
     const numGelap = Number(gelap);
-    this.thresholds = {
-      jarak: Math.min(
-        MAX_JARAK_CM,
-        Math.max(SENSOR_LIMITS.jarakMin, Number.isFinite(numJarak) ? numJarak : DEFAULT_THRESHOLDS.jarak)
-      ),
-      air: Math.min(
-        MAX_ADC,
-        Math.max(SENSOR_LIMITS.airMin, Number.isFinite(numAir) ? numAir : DEFAULT_THRESHOLDS.air)
-      ),
-      cahaya: Math.min(
-        MAX_ADC,
-        Math.max(SENSOR_LIMITS.gelapMin, Number.isFinite(numGelap) ? numGelap : DEFAULT_THRESHOLDS.gelap)
-      ),
-    };
+    const nextJ = Math.min(
+      MAX_JARAK_CM,
+      Math.max(SENSOR_LIMITS.jarakMin, Number.isFinite(numJarak) ? numJarak : DEFAULT_THRESHOLDS.jarak)
+    );
+    const nextA = Math.min(
+      MAX_ADC,
+      Math.max(SENSOR_LIMITS.airMin, Number.isFinite(numAir) ? numAir : DEFAULT_THRESHOLDS.air)
+    );
+    const nextC = Math.min(
+      MAX_ADC,
+      Math.max(SENSOR_LIMITS.gelapMin, Number.isFinite(numGelap) ? numGelap : DEFAULT_THRESHOLDS.gelap)
+    );
+    if (
+      this.thresholds.jarak === nextJ &&
+      this.thresholds.air === nextA &&
+      this.thresholds.cahaya === nextC
+    ) {
+      return;
+    }
+    this.thresholds = { jarak: nextJ, air: nextA, cahaya: nextC };
     this.draw();
   }
 
@@ -118,8 +202,9 @@ export class TelemetryChart {
   }
 
   _readTokens() {
+    if (this._cachedTokens) return this._cachedTokens;
     const styles = window.getComputedStyle(document.documentElement);
-    return {
+    this._cachedTokens = {
       grid: styles.getPropertyValue('--chart-grid').trim() || 'rgba(0, 0, 0, 0.06)',
       axis: styles.getPropertyValue('--chart-axis').trim() || '#71717A',
       jarak: styles.getPropertyValue('--chart-jarak').trim() || '#0EA5E9',
@@ -129,6 +214,7 @@ export class TelemetryChart {
       border: styles.getPropertyValue('--border-hairline').trim() || 'rgba(0,0,0,0.08)',
       text: styles.getPropertyValue('--text-primary').trim() || '#141416',
     };
+    return this._cachedTokens;
   }
 
   /**
@@ -159,9 +245,28 @@ export class TelemetryChart {
     }
   }
 
+  /**
+   * Jadwalkan gambar ulang hanya bila ada perubahan data/tema dan kanvas terlihat di viewport.
+   */
   draw() {
     if (!this.canvas || !this.ctx) return;
+    this._dirty = true;
+    if (!this.isVisible) return;
+    if (this._drawRafId !== null) return;
+    this._drawRafId = window.requestAnimationFrame(() => {
+      this._drawRafId = null;
+      if (!this._dirty || !this.isVisible) return;
+      this._renderNow();
+    });
+  }
+
+  _renderNow() {
+    if (!this.canvas || !this.ctx) return;
     const parent = this.canvas.parentElement;
+    if (parent && (parent.clientWidth === 0 || parent.clientHeight === 0)) {
+      return; // Tab tersembunyi — tunda hingga aktif kembali
+    }
+    this._dirty = false;
     const cssW = Math.max(parent ? parent.clientWidth : 600, 220);
     const cssH = Math.max(parent ? parent.clientHeight : 260, 160);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);

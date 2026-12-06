@@ -42,6 +42,9 @@
     <span class="ambient-orb ambient-orb-c"></span>
   </div>
 
+  <!-- Sentinel 1px untuk deteksi kedalaman scroll Navbar via IntersectionObserver murni -->
+  <div id="navScrollSentinel" class="nav-scroll-sentinel" aria-hidden="true"></div>
+
   <!-- ======================================================================
        Sticky Liquid Glass Navbar (Dual Logo + 6 Menu + Sliding Pill)
        ====================================================================== -->
@@ -531,6 +534,10 @@
                 <h3 class="bento-title">Peringatan WhatsApp &amp; Telegram</h3>
                 <p class="bento-caption">Kirim pesan otomatis ke keluarga atau pendamping saat tongkat mendeteksi halangan atau genangan air.</p>
               </div>
+              <span id="notifModeBadge" class="notif-mode-pill" role="status" aria-live="polite">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="notifModeBadgeText">Format Pesan: Belum Tersambung</span>
+              </span>
             </div>
 
             <div class="sub-segmented" role="tablist">
@@ -719,6 +726,26 @@
       <!-- TAB 4: Tabel Riwayat Data -->
       <div class="hub-panel" data-hub-panel="logs">
         <div class="bento-card" data-glass-sheen>
+          <!-- Header khusus saat cetak laporan (@media print) -->
+          <div class="print-report-header" aria-hidden="true">
+            <div class="print-report-top">
+              <div class="print-report-brand">
+                <img src="./assets/logo-unila.png" alt="Logo Universitas Lampung" width="32" height="32" />
+                <img src="./assets/logo-brand.svg" alt="Logo Smart Blind Stick" width="32" height="32" />
+                <div>
+                  <div class="print-report-title">Laporan Hasil Uji Coba &mdash; Smart Blind Stick</div>
+                  <div class="print-report-sub">Kelompok 3 &bull; Program Studi S-1 Pendidikan Teknologi Informasi &bull; FKIP Universitas Lampung</div>
+                </div>
+              </div>
+            </div>
+            <div class="print-report-meta">
+              <span>Dicetak: <strong id="printReportTimestamp">--</strong></span>
+              <span>Sumber Data: <strong id="printReportSource">Belum Tersambung</strong></span>
+              <span>Batas Sensor: <strong id="printReportThresholds">Jarak &le; 40 cm &middot; Air &gt; 300 &middot; Gelap &gt; 600</strong></span>
+              <span>Total Baris: <strong id="printReportCount">0</strong></span>
+            </div>
+          </div>
+
           <div class="bento-head">
             <div>
               <h3 class="bento-title">Riwayat Pembacaan Sensor</h3>
@@ -734,7 +761,50 @@
                 </svg>
                 <span>Export CSV</span>
               </button>
+              <button type="button" id="btnPrintReport" class="btn-pill btn-sm btn-subtle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 6 2 18 2 18 9" />
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect width="12" height="8" x="6" y="14" />
+                </svg>
+                <span>Cetak Laporan</span>
+              </button>
               <button type="button" id="btnClearLog" class="btn-pill btn-sm btn-danger-soft">Bersihkan</button>
+            </div>
+          </div>
+
+          <!-- 4 Chip Ringkasan Metrik Sesi -->
+          <div class="session-metrics-grid" aria-label="Ringkasan Metrik Sesi">
+            <div class="session-metric-chip" data-metric="obstacle">
+              <span class="session-metric-label">
+                <span class="session-metric-dot" aria-hidden="true"></span>
+                <span>Total Halangan</span>
+              </span>
+              <strong id="metricObstacleCount" class="session-metric-value">0</strong>
+            </div>
+
+            <div class="session-metric-chip" data-metric="water">
+              <span class="session-metric-label">
+                <span class="session-metric-dot" aria-hidden="true"></span>
+                <span>Total Deteksi Air</span>
+              </span>
+              <strong id="metricWaterCount" class="session-metric-value">0</strong>
+            </div>
+
+            <div class="session-metric-chip" data-metric="distance">
+              <span class="session-metric-label">
+                <span class="session-metric-dot" aria-hidden="true"></span>
+                <span>Jarak Terdekat (cm)</span>
+              </span>
+              <strong id="metricMinDistance" class="session-metric-value">--</strong>
+            </div>
+
+            <div id="metricSourceChip" class="session-metric-chip" data-metric="source">
+              <span class="session-metric-label">
+                <span class="session-metric-dot" aria-hidden="true"></span>
+                <span>Sumber Data Aktif</span>
+              </span>
+              <strong id="metricActiveSource" class="session-metric-value">Belum Tersambung</strong>
             </div>
           </div>
 

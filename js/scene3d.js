@@ -410,8 +410,19 @@ export class DigitalTwinScene {
     this.cameraResetAnim = null;
 
     this.powerUpProgress = null;
+    this.isInViewport = true;
+    this.isPageVisible = typeof document !== 'undefined' ? !document.hidden : true;
+    this.rafId = null;
+    this._initRafId = null;
+    this._initTimerId = null;
+    this._hasAnimated = false;
+    this._boundAnimate = () => this._animate();
+
     this._tempCamGoal = new THREE.Vector3();
     this._tempTargetGoal = new THREE.Vector3();
+    this._tempCamOffset = new THREE.Vector3();
+    this._tempLedWorldPos = new THREE.Vector3();
+    this._tempRadarWorldPos = new THREE.Vector3();
     this._tempBouncePos = new THREE.Vector3();
     this._tempCriticalColor = new THREE.Color(0xf43f5e);
     this._tempFloorColor = new THREE.Color();
@@ -449,10 +460,23 @@ export class DigitalTwinScene {
       ripplePhase: 0,
     };
 
-    this._init();
+    this._scheduleInit();
   }
 
-  _getResponsiveCamPos(presetKey) {
+  _scheduleInit() {
+    if (!this.container || this.disposed) return;
+    // Tunda inisialisasi berat Three.js tepat setelah first paint agar refresh Hero instan tanpa freeze
+    this._initRafId = window.requestAnimationFrame(() => {
+      this._initRafId = null;
+      if (this.disposed) return;
+      this._initTimerId = window.setTimeout(() => {
+        this._initTimerId = null;
+        if (!this.disposed) this._init();
+      }, 24);
+    });
+  }
+
+  _getResponsiveCamPos(presetKey, out = new THREE.Vector3()) {
     const preset = CAMERA_PRESETS[presetKey] || CAMERA_PRESETS.safe;
     const width = Math.max(this.container?.clientWidth || 960, 240);
     const height = Math.max(this.container?.clientHeight || 480, 240);
@@ -460,8 +484,8 @@ export class DigitalTwinScene {
 
     // Sedikit mundurkan kamera pada viewport sempit agar ujung sampai gagang selalu utuh
     const pullFactor = aspect < 1.25 ? THREE.MathUtils.clamp(1.25 / aspect, 1.0, 1.22) : 1.0;
-    const offset = preset.pos.clone().sub(preset.target).multiplyScalar(pullFactor);
-    return preset.target.clone().add(offset);
+    this._tempCamOffset.copy(preset.pos).sub(preset.target).multiplyScalar(pullFactor);
+    return out.copy(preset.target).add(this._tempCamOffset);
   }
 
   _getActiveVisualState() {
@@ -498,6 +522,8 @@ export class DigitalTwinScene {
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.1;
 
+      this.renderer.domElement.style.opacity = '0';
+      this.renderer.domElement.style.transition = 'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1)';
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
 
@@ -555,9 +581,21 @@ export class DigitalTwinScene {
 
       this.clock = new THREE.Clock();
       this._setupResizeObserver();
+      this._setupVisibilityObserver();
 
       this.ready = true;
-      this._animate();
+      this.setTheme(this.uiTheme);
+      this.controls.autoRotate = this.userAutoRotate || !this.state.connected;
+
+      // Render frame perdana segera lalu tampilkan kanvas dengan fade GPU halus
+      this.renderer.render(this.scene, this.camera);
+      window.requestAnimationFrame(() => {
+        if (!this.disposed && this.renderer?.domElement) {
+          this.renderer.domElement.style.opacity = '1';
+        }
+      });
+
+      this._syncLoopState();
     } catch (err) {
       this.ready = false;
       this.container.innerHTML = `
@@ -1250,22 +1288,60 @@ export class DigitalTwinScene {
       if (!width || !height) return;
       this.camera.aspect = width / height;
       this.camera.updateProjectionMatrix();
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(width, height, false);
+      if (this.isInViewport && this.isPageVisible) {
+        this.renderer.render(this.scene, this.camera);
+      }
     };
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this._handleResize());
       this.resizeObserver.observe(this.container);
     }
-    window.addEventListener('resize', this._handleResize);
+    window.addEventListener('resize', this._handleResize, { passive: true });
+  }
+
+  _setupVisibilityObserver() {
+    const targetEl = this.container.closest('.hero-stage') || this.container;
+    if (typeof IntersectionObserver !== 'undefined' && targetEl) {
+      this.visibilityObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!entry) return;
+          this.isInViewport = Boolean(entry.isIntersecting);
+          this._syncLoopState();
+        },
+        { rootMargin: '120px 0px', threshold: 0.01 }
+      );
+      this.visibilityObserver.observe(targetEl);
+    }
+
+    this._handlePageVisibility = () => {
+      this.isPageVisible = !document.hidden;
+      this._syncLoopState();
+    };
+    document.addEventListener('visibilitychange', this._handlePageVisibility);
+  }
+
+  _syncLoopState() {
+    if (!this.ready || this.disposed) return;
+    const shouldRun = this.isInViewport && this.isPageVisible;
+    if (shouldRun && this.rafId === null) {
+      if (this.clock) this.clock.getDelta(); // cegah lonjakan dt saat resume dari scroll/tab
+      this.rafId = window.requestAnimationFrame(this._boundAnimate);
+    } else if (!shouldRun && this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
   }
 
   setTheme(uiTheme) {
     this.uiTheme = uiTheme === 'light' ? 'light' : 'dark';
     if (!this.ready) return;
 
-    // Jika baru inisialisasi awal, langsung selaraskan studio agar tidak berkedip
-    if (!this._hasAnimated) {
+    // Jika baru inisialisasi awal atau panggung sedang di luar layar, langsung selaraskan studio agar tanpa kedipan
+    if (!this._hasAnimated || !this.isInViewport) {
       const isLightStudio = this.uiTheme === 'light' && !(this.state.connected && this.state.darkActive);
       this.smooth.lightThemeFactor = isLightStudio ? 1 : 0;
       this.studioFloorMat.color.copy(isLightStudio ? FLOOR_COLORS.lightStudio : FLOOR_COLORS.darkStudio);
@@ -1316,8 +1392,11 @@ export class DigitalTwinScene {
   }
 
   _animate() {
-    if (this.disposed) return;
-    this.rafId = window.requestAnimationFrame(() => this._animate());
+    if (this.disposed || !this.isInViewport || !this.isPageVisible) {
+      this.rafId = null;
+      return;
+    }
+    this.rafId = window.requestAnimationFrame(this._boundAnimate);
     this._hasAnimated = true;
 
     const dt = Math.min(this.clock.getDelta(), 0.05);
@@ -1344,7 +1423,7 @@ export class DigitalTwinScene {
       this.controls.target.lerp(this._tempTargetGoal, camLerp);
 
       if (!shouldAutoRotate) {
-        this._tempCamGoal.copy(this._getResponsiveCamPos(activeState));
+        this._getResponsiveCamPos(activeState, this._tempCamGoal);
         this.camera.position.lerp(this._tempCamGoal, camLerp);
       }
     }
@@ -1531,7 +1610,7 @@ export class DigitalTwinScene {
     const targetLed = s.connected && (s.darkActive || s.ledOn) ? (s.darkActive ? 1.0 : 0.45) : 0;
     this.smooth.ledPower = THREE.MathUtils.lerp(this.smooth.ledPower, targetLed, dt * 5.2);
 
-    const ledWorldPos = new THREE.Vector3();
+    const ledWorldPos = this._tempLedWorldPos;
     this.ledOrigin.getWorldPosition(ledWorldPos);
     this.ledSpotLight.position.copy(ledWorldPos);
     this.ledSpotLight.intensity = this.smooth.ledPower * (s.darkActive ? 14.5 : 3.0);
@@ -1545,7 +1624,7 @@ export class DigitalTwinScene {
     this.floorLightPoolMat.opacity = this.smooth.ledPower * (s.darkActive ? 0.76 : 0.16);
 
     // 6. Gelombang Radar Ultrasonik & Bidang Halangan Hologram Dinamis (5–400 cm)
-    const radarWorldPos = new THREE.Vector3();
+    const radarWorldPos = this._tempRadarWorldPos;
     this.radarOrigin.getWorldPosition(radarWorldPos);
 
     const isScanning = s.connected && s.uOn;
@@ -1660,9 +1739,15 @@ export class DigitalTwinScene {
 
   dispose() {
     this.disposed = true;
-    if (this.rafId) window.cancelAnimationFrame(this.rafId);
+    if (this._initRafId !== null) window.cancelAnimationFrame(this._initRafId);
+    if (this._initTimerId !== null) window.clearTimeout(this._initTimerId);
+    if (this.rafId !== null) window.cancelAnimationFrame(this.rafId);
+    if (this.visibilityObserver) this.visibilityObserver.disconnect();
+    if (this._handlePageVisibility) {
+      document.removeEventListener('visibilitychange', this._handlePageVisibility);
+    }
     if (this.resizeObserver) this.resizeObserver.disconnect();
-    window.removeEventListener('resize', this._handleResize);
+    if (this._handleResize) window.removeEventListener('resize', this._handleResize);
     if (this.renderer?.domElement && this._handleWheelZoom) {
       this.renderer.domElement.removeEventListener('wheel', this._handleWheelZoom);
     }

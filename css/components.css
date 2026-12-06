@@ -82,7 +82,8 @@
 }
 
 .btn-danger-soft:hover {
-  filter: brightness(1.06);
+  border-color: var(--sem-coral);
+  opacity: 0.94;
 }
 
 .btn-warn-soft {
@@ -92,7 +93,8 @@
 }
 
 .btn-warn-soft:hover {
-  filter: brightness(1.06);
+  border-color: var(--sem-amber);
+  opacity: 0.94;
 }
 
 .btn-safe-soft {
@@ -225,7 +227,7 @@
   border: 1px solid var(--border-stage);
   overflow: hidden;
   user-select: none;
-  transition: background 700ms var(--ease-apple), border-color 420ms ease, box-shadow 500ms ease;
+  transition: border-color 420ms var(--ease-apple);
 }
 
 /* True obsidian night stage only when LDR genuinely detects dark condition */
@@ -258,7 +260,7 @@
   position: absolute;
   top: 18px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, 0, 0);
   z-index: var(--z-hud);
   display: inline-flex;
   align-items: center;
@@ -595,7 +597,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   border-radius: var(--radius-pill);
   font-size: 0.78rem;
   color: var(--text-secondary);
-  transition: all var(--ease-fast);
+  transition: background-color var(--ease-fast), border-color var(--ease-fast), color var(--ease-fast), transform var(--ease-fast);
 }
 
 .actuator-pill svg {
@@ -777,20 +779,24 @@ input[type="range"]::-webkit-slider-thumb:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* Minimal Linear Meter */
+/* Minimal Linear Meter (100% GPU scaleX) */
 .linear-meter {
   width: 100%;
   height: 6px;
   border-radius: var(--radius-pill);
   background: var(--bg-track);
   overflow: hidden;
+  contain: strict;
 }
 
 .linear-meter-fill {
   height: 100%;
-  width: 0%;
+  width: 100%;
   border-radius: var(--radius-pill);
   background: var(--sem-sky);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
 }
 
 /* --------------------------------------------------------------------------
@@ -1031,13 +1037,16 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 .voice-bars span {
   width: 2.5px;
-  height: 4px;
+  height: 14px;
   border-radius: 2px;
   background: var(--text-tertiary);
+  transform-origin: center bottom;
+  transform: scaleY(0.28);
 }
 
 .voice-live-pill.speaking .voice-bars span {
   background: var(--sem-violet);
+  will-change: transform;
   animation: appleWave 0.65s infinite ease-in-out alternate;
 }
 .voice-live-pill.speaking .voice-bars span:nth-child(2) {
@@ -1048,8 +1057,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 @keyframes appleWave {
-  0% { height: 4px; }
-  100% { height: 14px; }
+  0% { transform: scaleY(0.28); }
+  100% { transform: scaleY(1); }
 }
 
 .dark-guard-card {
@@ -1251,7 +1260,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   padding: 7px 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all var(--ease-fast);
+  transition: background-color var(--ease-fast), border-color var(--ease-fast), color var(--ease-fast), transform var(--ease-fast);
 }
 
 .sub-seg-btn.active {
@@ -1298,7 +1307,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   padding: 5px 13px;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: all var(--ease-fast);
+  transition: background-color var(--ease-fast), border-color var(--ease-fast), color var(--ease-fast), transform var(--ease-fast);
 }
 
 .filter-chip:hover {
@@ -1425,7 +1434,7 @@ table.activity-table tbody tr:hover {
 }
 
 .team-card:hover {
-  transform: translateY(-4px);
+  transform: translate3d(0, -4px, 0);
 }
 
 .team-photo-frame {
@@ -1436,6 +1445,7 @@ table.activity-table tbody tr:hover {
   overflow: hidden;
   background: var(--bg-grouped);
   border: 1px solid var(--border-bento);
+  contain: layout style paint;
 }
 
 .team-photo-img {
@@ -1445,7 +1455,9 @@ table.activity-table tbody tr:hover {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 520ms var(--ease-apple);
+  transition:
+    opacity 360ms var(--ease-apple),
+    transform 520ms var(--ease-apple);
 }
 
 .team-card:hover .team-photo-img {
@@ -1513,7 +1525,7 @@ table.activity-table tbody tr:hover {
   transition: opacity 240ms ease;
 }
 
-.team-photo-frame.is-fallback .team-photo-badge {
+.team-photo-frame.is-error .team-photo-badge {
   opacity: 1;
 }
 
@@ -1853,7 +1865,7 @@ table.activity-table tbody tr:hover {
   place-items: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: all var(--ease-fast);
+  transition: background-color var(--ease-fast), border-color var(--ease-fast), color var(--ease-fast), transform var(--ease-fast);
 }
 
 .modal-close-btn:hover {
@@ -2006,4 +2018,369 @@ table.activity-table tbody tr:hover {
     flex-direction: column;
     align-items: flex-start;
   }
+
+  .session-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Active Alert Mode Badge (Notifications Tab)
+   -------------------------------------------------------------------------- */
+.notif-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--bg-grouped);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+  transition: background-color 260ms var(--ease-apple), border-color 260ms var(--ease-apple), color 260ms var(--ease-apple);
+}
+
+.notif-mode-pill .status-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.notif-mode-pill.mode-usb {
+  background: var(--sem-emerald-soft);
+  border-color: var(--sem-emerald-border);
+  color: var(--sem-emerald-text);
+}
+.notif-mode-pill.mode-usb .status-dot { background: var(--sem-emerald); }
+
+.notif-mode-pill.mode-mqtt {
+  background: var(--sem-sky-soft);
+  border-color: var(--sem-sky-border);
+  color: var(--sem-sky-text);
+}
+.notif-mode-pill.mode-mqtt .status-dot { background: var(--sem-sky); }
+
+.notif-mode-pill.mode-sim {
+  background: var(--sem-amber-soft);
+  border-color: var(--sem-amber-border);
+  color: var(--sem-amber-text);
+}
+.notif-mode-pill.mode-sim .status-dot { background: var(--sem-amber); }
+
+/* --------------------------------------------------------------------------
+   Session Summary Metric Chips (Above Log History Table)
+   -------------------------------------------------------------------------- */
+.session-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.session-metric-chip {
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  contain: layout style paint;
+  transition: border-color 260ms var(--ease-apple), transform 280ms var(--ease-apple);
+}
+
+.session-metric-chip:hover {
+  transform: translate3d(0, -1.5px, 0);
+}
+
+.session-metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-metric-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-tertiary);
+}
+
+.session-metric-chip[data-metric="obstacle"] .session-metric-dot { background: var(--sem-amber); }
+.session-metric-chip[data-metric="water"] .session-metric-dot { background: var(--sem-coral); }
+.session-metric-chip[data-metric="distance"] .session-metric-dot { background: var(--sem-sky); }
+.session-metric-chip[data-metric="source"].source-usb .session-metric-dot { background: var(--sem-emerald); }
+.session-metric-chip[data-metric="source"].source-mqtt .session-metric-dot { background: var(--sem-sky); }
+.session-metric-chip[data-metric="source"].source-sim .session-metric-dot { background: var(--sem-amber); }
+
+.session-metric-value {
+  font-size: 1.24rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-metric-chip[data-metric="source"] .session-metric-value {
+  font-size: 0.96rem;
+  font-weight: 650;
+  padding-top: 3px;
+}
+
+.session-metric-chip[data-metric="source"].source-usb {
+  border-color: var(--sem-emerald-border);
+}
+.session-metric-chip[data-metric="source"].source-usb .session-metric-value {
+  color: var(--sem-emerald-text);
+}
+
+.session-metric-chip[data-metric="source"].source-mqtt {
+  border-color: var(--sem-sky-border);
+}
+.session-metric-chip[data-metric="source"].source-mqtt .session-metric-value {
+  color: var(--sem-sky-text);
+}
+
+.session-metric-chip[data-metric="source"].source-sim {
+  border-color: var(--sem-amber-border);
+}
+.session-metric-chip[data-metric="source"].source-sim .session-metric-value {
+  color: var(--sem-amber-text);
+}
+
+@media (max-width: 900px) {
+  .session-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .session-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Print Report Header & Clean @media print Rules
+   -------------------------------------------------------------------------- */
+.print-report-header {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 14mm 16mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+    contain: none !important;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #111114 !important;
+    font-size: 10.5pt !important;
+    overflow: visible !important;
+  }
+
+  .ambient-backdrop,
+  .nav-scroll-sentinel,
+  .apple-nav,
+  .mobile-nav-sheet,
+  .hero-section,
+  #diagAlert,
+  #simBox,
+  #pantau,
+  .segmented-wrap,
+  .hub-panel:not([data-hub-panel="logs"]),
+  .log-toolbar,
+  [data-hub-panel="logs"] .action-row,
+  #tim-kami,
+  .apple-footer,
+  .modal-backdrop {
+    display: none !important;
+  }
+
+  .page-main {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  .section-block,
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .hub-panel[data-hub-panel="logs"] {
+    display: block !important;
+  }
+
+  .hub-panel[data-hub-panel="logs"] .bento-card {
+    background: #FFFFFF !important;
+    border: none !important;
+    padding: 0 !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .hub-panel[data-hub-panel="logs"] .bento-card::before,
+  .hub-panel[data-hub-panel="logs"] .bento-card::after {
+    display: none !important;
+  }
+
+  .print-report-header {
+    display: block !important;
+    padding-bottom: 12pt;
+    margin-bottom: 12pt;
+    border-bottom: 1.5pt solid #18181B;
+  }
+
+  .print-report-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12pt;
+    margin-bottom: 8pt;
+  }
+
+  .print-report-brand {
+    display: flex;
+    align-items: center;
+    gap: 8pt;
+  }
+
+  .print-report-brand img {
+    width: 24pt;
+    height: 24pt;
+    object-fit: contain;
+    filter: none !important;
+  }
+
+  .print-report-title {
+    font-size: 14pt;
+    font-weight: 700;
+    color: #09090B;
+    line-height: 1.2;
+  }
+
+  .print-report-sub {
+    font-size: 8.5pt;
+    color: #52525B;
+  }
+
+  .print-report-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6pt 18pt;
+    font-size: 8.5pt;
+    color: #3F3F46;
+    background: #F4F4F5;
+    border: 0.75pt solid #D4D4D8;
+    border-radius: 6pt;
+    padding: 6pt 10pt;
+  }
+
+  .bento-title {
+    color: #09090B !important;
+    font-size: 12pt !important;
+  }
+
+  .bento-caption {
+    color: #52525B !important;
+    font-size: 8.5pt !important;
+  }
+
+  .session-metrics-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8pt !important;
+    margin-bottom: 6pt;
+    break-inside: avoid;
+  }
+
+  .session-metric-chip {
+    background: #FAFAFA !important;
+    border: 0.75pt solid #D4D4D8 !important;
+    border-radius: 6pt !important;
+    padding: 7pt 9pt !important;
+  }
+
+  .session-metric-label {
+    color: #52525B !important;
+    font-size: 7.5pt !important;
+  }
+
+  .session-metric-value {
+    color: #09090B !important;
+    font-size: 11pt !important;
+  }
+
+  .activity-table-wrap {
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0.75pt solid #D4D4D8 !important;
+    border-radius: 6pt !important;
+    background: #FFFFFF !important;
+  }
+
+  table.activity-table {
+    font-size: 8.5pt !important;
+  }
+
+  table.activity-table thead {
+    display: table-header-group;
+  }
+
+  table.activity-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  table.activity-table th {
+    position: static !important;
+    background: #F4F4F5 !important;
+    color: #18181B !important;
+    border-bottom: 1pt solid #A1A1AA !important;
+    padding: 6pt 8pt !important;
+  }
+
+  table.activity-table td {
+    color: #18181B !important;
+    border-bottom: 0.5pt solid #E4E4E7 !important;
+    padding: 5pt 8pt !important;
+  }
+
+  .log-badge {
+    border: 0.6pt solid #D4D4D8 !important;
+    padding: 1.5pt 6pt !important;
+    font-size: 7.5pt !important;
+  }
+
+  .log-badge.tag-safe { background: #ECFDF5 !important; color: #047857 !important; border-color: #A7F3D0 !important; }
+  .log-badge.tag-warn { background: #FFFBEB !important; color: #B45309 !important; border-color: #FDE68A !important; }
+  .log-badge.tag-danger { background: #FFF1F2 !important; color: #BE123C !important; border-color: #FECDD3 !important; }
+  .log-badge.tag-dark { background: #FFFBEB !important; color: #92400E !important; border-color: #FCD34D !important; }
 }

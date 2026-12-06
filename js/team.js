@@ -196,26 +196,26 @@ function createSocialIconsMarkup(links = {}) {
 function bindImageFallback(frameEl, imgEl) {
   if (!frameEl || !imgEl) return;
 
-  const showFallback = () => {
+  const showFallback = (isError = false) => {
     frameEl.classList.add('is-fallback');
+    frameEl.classList.toggle('is-error', isError);
     imgEl.style.opacity = '0';
   };
 
   const showPhoto = () => {
     if (imgEl.naturalWidth > 0) {
-      frameEl.classList.remove('is-fallback');
+      frameEl.classList.remove('is-fallback', 'is-error');
       imgEl.style.opacity = '1';
     } else {
-      showFallback();
+      showFallback(true);
     }
   };
 
   imgEl.addEventListener('load', showPhoto);
-  imgEl.addEventListener('error', showFallback);
+  imgEl.addEventListener('error', () => showFallback(true));
 
-  if (imgEl.complete) {
-    if (imgEl.naturalWidth > 0) showPhoto();
-    else showFallback();
+  if (imgEl.complete && imgEl.naturalWidth > 0) {
+    showPhoto();
   }
 }
 
@@ -256,6 +256,7 @@ export class TeamSection {
             class="team-photo-img"
             src="${member.photo}"
             alt="Foto ${member.name}"
+            loading="lazy"
             decoding="async"
             style="opacity: 0;"
           />
@@ -343,6 +344,7 @@ export class TeamSection {
             class="team-photo-img"
             src="${member.photo}"
             alt="Foto ${member.name}"
+            loading="lazy"
             decoding="async"
             style="opacity: 0;"
           />

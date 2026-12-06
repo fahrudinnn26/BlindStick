@@ -5,7 +5,8 @@
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   Living Ambient Mesh Aura Layer (Refraction source behind Liquid Glass)
+   Living Ambient Mesh Aura Layer (GPU-Composited Multi-Stop Radial Gradients)
+   Zero filter: blur(100px+) so scrolling stays locked at 60 FPS behind Glass
    -------------------------------------------------------------------------- */
 .ambient-backdrop {
   position: fixed;
@@ -13,71 +14,141 @@
   z-index: var(--z-ambient);
   overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 0%, var(--bg-page-alt) 0%, var(--bg-page) 78%);
-  transition: background 600ms var(--ease-apple);
+  contain: strict;
+  transform: translate3d(0, 0, 0);
+  background:
+    radial-gradient(62vw 56vh at 14% 8%, rgba(245, 158, 11, 0.065) 0%, rgba(245, 158, 11, 0.025) 38%, transparent 72%),
+    radial-gradient(56vw 54vh at 88% 36%, rgba(16, 185, 129, 0.055) 0%, rgba(16, 185, 129, 0.02) 40%, transparent 72%),
+    radial-gradient(58vw 52vh at 48% 96%, rgba(244, 63, 94, 0.055) 0%, rgba(244, 63, 94, 0.02) 38%, transparent 72%),
+    radial-gradient(circle at 50% 0%, var(--bg-page-alt) 0%, var(--bg-page) 78%);
+  transition: opacity 420ms var(--ease-apple);
+}
+
+[data-theme="light"] .ambient-backdrop {
+  background:
+    radial-gradient(62vw 56vh at 14% 8%, rgba(251, 146, 60, 0.085) 0%, rgba(251, 146, 60, 0.03) 40%, transparent 72%),
+    radial-gradient(56vw 54vh at 88% 36%, rgba(16, 185, 129, 0.06) 0%, rgba(16, 185, 129, 0.02) 40%, transparent 72%),
+    radial-gradient(58vw 52vh at 48% 96%, rgba(14, 165, 233, 0.06) 0%, rgba(14, 165, 233, 0.02) 40%, transparent 72%),
+    radial-gradient(circle at 50% 0%, var(--bg-page-alt) 0%, var(--bg-page) 78%);
 }
 
 .ambient-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(120px);
   opacity: 0.92;
-  will-change: transform, background-color, opacity;
-  transition: background-color 900ms var(--ease-apple), opacity 700ms ease;
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: strict;
+  transition: opacity 640ms var(--ease-apple);
 }
 
+/* Smooth Gaussian-like radial falloff replacing dynamic filter: blur(120px) */
 .ambient-orb-a {
-  width: min(58vw, 720px);
-  height: min(58vw, 720px);
-  top: -16%;
-  left: -6%;
-  background: var(--ambient-orb-1);
+  width: min(76vw, 960px);
+  height: min(76vw, 960px);
+  top: -26%;
+  left: -14%;
+  background: radial-gradient(
+    circle at center,
+    rgba(245, 158, 11, 0.13) 0%,
+    rgba(245, 158, 11, 0.088) 24%,
+    rgba(245, 158, 11, 0.042) 44%,
+    rgba(245, 158, 11, 0.012) 60%,
+    transparent 74%
+  );
 }
 
 .ambient-orb-b {
-  width: min(52vw, 640px);
-  height: min(52vw, 640px);
-  top: 24%;
-  right: -10%;
-  background: var(--ambient-orb-2);
+  width: min(70vw, 880px);
+  height: min(70vw, 880px);
+  top: 14%;
+  right: -18%;
+  background: radial-gradient(
+    circle at center,
+    rgba(16, 185, 129, 0.11) 0%,
+    rgba(16, 185, 129, 0.072) 24%,
+    rgba(16, 185, 129, 0.032) 44%,
+    rgba(16, 185, 129, 0.01) 60%,
+    transparent 74%
+  );
 }
 
 .ambient-orb-c {
-  width: min(54vw, 660px);
-  height: min(54vw, 660px);
-  bottom: -22%;
-  left: 24%;
-  background: var(--ambient-orb-3);
+  width: min(72vw, 900px);
+  height: min(72vw, 900px);
+  bottom: -32%;
+  left: 16%;
+  background: radial-gradient(
+    circle at center,
+    rgba(244, 63, 94, 0.105) 0%,
+    rgba(244, 63, 94, 0.068) 24%,
+    rgba(244, 63, 94, 0.03) 44%,
+    rgba(244, 63, 94, 0.01) 60%,
+    transparent 74%
+  );
 }
 
-/* State-reactive subtle ambient tints (always low opacity 8%-16%, never neon) */
+[data-theme="light"] .ambient-orb-a {
+  background: radial-gradient(
+    circle at center,
+    rgba(251, 146, 60, 0.14) 0%,
+    rgba(251, 146, 60, 0.09) 24%,
+    rgba(251, 146, 60, 0.04) 44%,
+    rgba(251, 146, 60, 0.012) 60%,
+    transparent 74%
+  );
+}
+
+[data-theme="light"] .ambient-orb-b {
+  background: radial-gradient(
+    circle at center,
+    rgba(16, 185, 129, 0.10) 0%,
+    rgba(16, 185, 129, 0.065) 24%,
+    rgba(16, 185, 129, 0.028) 44%,
+    rgba(16, 185, 129, 0.008) 60%,
+    transparent 74%
+  );
+}
+
+[data-theme="light"] .ambient-orb-c {
+  background: radial-gradient(
+    circle at center,
+    rgba(14, 165, 233, 0.095) 0%,
+    rgba(14, 165, 233, 0.06) 24%,
+    rgba(14, 165, 233, 0.026) 44%,
+    rgba(14, 165, 233, 0.008) 60%,
+    transparent 74%
+  );
+}
+
+/* State-reactive subtle ambient tints (low opacity, zero blur cost) */
 body.mood-warn .ambient-orb-a {
-  background: rgba(245, 158, 11, 0.16);
+  background: radial-gradient(circle at center, rgba(245, 158, 11, 0.17) 0%, rgba(245, 158, 11, 0.105) 26%, rgba(245, 158, 11, 0.042) 48%, transparent 74%);
 }
 body.mood-danger .ambient-orb-a {
-  background: rgba(244, 63, 94, 0.16);
+  background: radial-gradient(circle at center, rgba(244, 63, 94, 0.17) 0%, rgba(244, 63, 94, 0.105) 26%, rgba(244, 63, 94, 0.042) 48%, transparent 74%);
 }
 body.mood-danger .ambient-orb-c {
-  background: rgba(14, 165, 233, 0.13);
+  background: radial-gradient(circle at center, rgba(14, 165, 233, 0.135) 0%, rgba(14, 165, 233, 0.08) 26%, rgba(14, 165, 233, 0.032) 48%, transparent 74%);
 }
 body.mood-dark .ambient-orb-a {
-  background: rgba(245, 158, 11, 0.15);
+  background: radial-gradient(circle at center, rgba(245, 158, 11, 0.155) 0%, rgba(245, 158, 11, 0.095) 26%, rgba(245, 158, 11, 0.038) 48%, transparent 74%);
 }
 body.mood-dark .ambient-orb-b {
-  background: rgba(139, 92, 246, 0.14);
+  background: radial-gradient(circle at center, rgba(139, 92, 246, 0.145) 0%, rgba(139, 92, 246, 0.088) 26%, rgba(139, 92, 246, 0.034) 48%, transparent 74%);
 }
 body.mood-safe .ambient-orb-b {
-  background: rgba(16, 185, 129, 0.14);
+  background: radial-gradient(circle at center, rgba(16, 185, 129, 0.145) 0%, rgba(16, 185, 129, 0.088) 26%, rgba(16, 185, 129, 0.035) 48%, transparent 74%);
 }
 
 [data-theme="light"] body.mood-warn .ambient-orb-a {
-  background: rgba(245, 158, 11, 0.14);
+  background: radial-gradient(circle at center, rgba(245, 158, 11, 0.145) 0%, rgba(245, 158, 11, 0.085) 26%, rgba(245, 158, 11, 0.034) 48%, transparent 74%);
 }
 [data-theme="light"] body.mood-danger .ambient-orb-a {
-  background: rgba(244, 63, 94, 0.13);
+  background: radial-gradient(circle at center, rgba(244, 63, 94, 0.135) 0%, rgba(244, 63, 94, 0.08) 26%, rgba(244, 63, 94, 0.032) 48%, transparent 74%);
 }
 [data-theme="light"] body.mood-dark .ambient-orb-b {
-  background: rgba(139, 92, 246, 0.13);
+  background: radial-gradient(circle at center, rgba(139, 92, 246, 0.13) 0%, rgba(139, 92, 246, 0.075) 26%, rgba(139, 92, 246, 0.03) 48%, transparent 74%);
 }
 
 /* Keep content cleanly above ambient canvas */
@@ -105,6 +176,7 @@ body.mood-safe .ambient-orb-b {
   border: 1px solid transparent;
   box-shadow: var(--glass-rim-shadow), var(--shadow-glass-card);
   isolation: isolate;
+  contain: layout style paint;
 }
 
 /* Ultra-fine diagonal specular gradient border rim */
@@ -198,15 +270,33 @@ body.mood-safe .ambient-orb-b {
   opacity: 1;
 }
 
-/* Semantic subtle hover elevation glow per sensor card */
+/* Semantic subtle hover rim & inner specular glow (zero heavy box-shadow animation) */
 .sensor-bento[data-sensor="ultrasonic"]:hover {
-  box-shadow: var(--glass-rim-shadow), var(--shadow-glass-card), 0 0 0 1px var(--sem-sky-border), 0 18px 36px -16px var(--sem-sky-glow);
+  border-color: var(--sem-sky-border);
 }
 .sensor-bento[data-sensor="water"]:hover {
-  box-shadow: var(--glass-rim-shadow), var(--shadow-glass-card), 0 0 0 1px var(--sem-coral-border), 0 18px 36px -16px var(--sem-coral-glow);
+  border-color: var(--sem-coral-border);
 }
 .sensor-bento[data-sensor="light"]:hover {
-  box-shadow: var(--glass-rim-shadow), var(--shadow-glass-card), 0 0 0 1px var(--sem-amber-border), 0 18px 36px -16px var(--sem-amber-glow);
+  border-color: var(--sem-amber-border);
+}
+.team-card[data-accent="violet"]:hover {
+  border-color: var(--sem-violet-border);
+}
+.team-card[data-accent="sky"]:hover {
+  border-color: var(--sem-sky-border);
+}
+.team-card[data-accent="amber"]:hover {
+  border-color: var(--sem-amber-border);
+}
+.team-card[data-accent="coral"]:hover {
+  border-color: var(--sem-coral-border);
+}
+.team-card[data-accent="emerald"]:hover {
+  border-color: var(--sem-emerald-border);
+}
+.team-card[data-accent="teal"]:hover {
+  border-color: var(--sem-teal-border);
 }
 
 /* Ensure direct children render crisply above sheen overlay */
@@ -231,17 +321,30 @@ body.mood-safe .ambient-orb-b {
   box-shadow:
     inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
     0 1px 0 0 rgba(0, 0, 0, 0.04);
-  transition: background-color 280ms var(--ease-apple), box-shadow 280ms var(--ease-apple), border-color 280ms ease;
+  transition: background-color 280ms var(--ease-apple), border-color 280ms var(--ease-apple);
+}
+
+.apple-nav::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.08),
+    0 10px 30px -10px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  transition: opacity 280ms var(--ease-apple);
 }
 
 .apple-nav.is-scrolled {
   background: var(--bg-nav-scrolled);
-  box-shadow:
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.08),
-    0 10px 30px -10px rgba(0, 0, 0, 0.28);
 }
 
-[data-theme="light"] .apple-nav.is-scrolled {
+.apple-nav.is-scrolled::after {
+  opacity: 1;
+}
+
+[data-theme="light"] .apple-nav::after {
   box-shadow:
     inset 0 -1px 0 0 rgba(255, 255, 255, 0.90),
     0 10px 28px -12px rgba(20, 20, 22, 0.10);
@@ -266,6 +369,7 @@ body.mood-safe .ambient-orb-b {
   position: absolute;
   top: 4px;
   left: 0;
+  width: 80px;
   height: calc(100% - 8px);
   border-radius: var(--radius-pill);
   background: var(--bg-elevated);
@@ -274,11 +378,12 @@ body.mood-safe .ambient-orb-b {
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  will-change: transform, width, opacity;
+  transform-origin: 0 50%;
+  transform: translate3d(0, 0, 0) scaleX(1);
+  will-change: transform, opacity;
   transition:
     transform 420ms var(--ease-apple),
-    width 420ms var(--ease-apple),
-    opacity 240ms ease;
+    opacity 220ms var(--ease-apple);
 }
 
 [data-theme="light"] .nav-active-pill {
@@ -299,6 +404,7 @@ body.mood-safe .ambient-orb-b {
    3D Hero Stage Bezel, Dynamic Island & Floating Studio Capsules
    -------------------------------------------------------------------------- */
 .hero-stage {
+  contain: layout style paint;
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
     inset 0 -1px 0 0 rgba(255, 255, 255, 0.04),
@@ -471,7 +577,8 @@ body.mood-safe .ambient-orb-b {
 .settings-group,
 .status-note,
 .activity-table-wrap,
-.sub-segmented {
+.sub-segmented,
+.session-metric-chip {
   background: var(--bg-grouped);
   border: 1px solid var(--border-bento);
   box-shadow:
@@ -487,7 +594,8 @@ body.mood-safe .ambient-orb-b {
 [data-theme="light"] .settings-group,
 [data-theme="light"] .status-note,
 [data-theme="light"] .activity-table-wrap,
-[data-theme="light"] .sub-segmented {
+[data-theme="light"] .sub-segmented,
+[data-theme="light"] .session-metric-chip {
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.88),
     0 2px 8px rgba(20, 20, 22, 0.035);
@@ -514,6 +622,7 @@ body.mood-safe .ambient-orb-b {
   position: absolute;
   top: 5px;
   left: 5px;
+  width: 150px;
   height: calc(100% - 10px);
   border-radius: 11px;
   background: var(--bg-elevated);
@@ -521,7 +630,13 @@ body.mood-safe .ambient-orb-b {
   box-shadow: var(--shadow-segment);
   pointer-events: none;
   z-index: 1;
-  transition: transform 380ms var(--ease-apple), width 380ms var(--ease-apple), opacity 200ms ease;
+  opacity: 0;
+  transform-origin: 0 50%;
+  transform: translate3d(0, 0, 0) scaleX(1);
+  will-change: transform, opacity;
+  transition:
+    transform 400ms var(--ease-apple),
+    opacity 200ms var(--ease-apple);
 }
 
 .seg-btn {
@@ -536,6 +651,7 @@ body.mood-safe .ambient-orb-b {
 
 /* Translucent Academic Footer */
 .apple-footer {
+  contain: layout style paint;
   background: var(--bg-nav);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);

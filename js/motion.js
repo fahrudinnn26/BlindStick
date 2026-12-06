@@ -16,7 +16,7 @@ export function prefersReducedMotion() {
  * Transisi tema Dark <-> Light yang halus tanpa kedipan kasar.
  */
 let themeTransitionTimer = null;
-export function triggerThemeTransition(durationMs = 400) {
+export function triggerThemeTransition(durationMs = 360) {
   if (prefersReducedMotion()) return;
   const root = document.documentElement;
   root.classList.add('theme-transitioning');
@@ -28,7 +28,71 @@ export function triggerThemeTransition(durationMs = 400) {
 }
 
 /**
+ * Lepas will-change pada elemen Hero begitu animasi masuk selesai agar hemat VRAM GPU.
+ */
+export function initHeroChoreoCleanup() {
+  document.querySelectorAll('.hero-choreo').forEach((node) => {
+    node.addEventListener(
+      'animationend',
+      () => node.classList.add('choreo-done'),
+      { once: true }
+    );
+  });
+}
+
+/**
+ * Helper cache DOMRect per elemen: hanya baca getBoundingClientRect() saat pointerenter
+ * (atau sekali jika scroll/resize terjadi ketika kursor sedang berada di atas elemen).
+ * Nol listener global saat kursor tidak berada di atas kartu.
+ */
+function createLazyRectCache(node) {
+  let cachedRect = null;
+  let dirty = true;
+  let listenersActive = false;
+
+  const markDirty = () => {
+    dirty = true;
+  };
+
+  const attach = () => {
+    if (listenersActive) return;
+    listenersActive = true;
+    window.addEventListener('scroll', markDirty, { passive: true });
+    window.addEventListener('resize', markDirty, { passive: true });
+  };
+
+  const detach = () => {
+    if (!listenersActive) return;
+    listenersActive = false;
+    window.removeEventListener('scroll', markDirty);
+    window.removeEventListener('resize', markDirty);
+    cachedRect = null;
+    dirty = true;
+  };
+
+  return {
+    prime() {
+      attach();
+      cachedRect = node.getBoundingClientRect();
+      dirty = false;
+      return cachedRect;
+    },
+    read() {
+      if (!cachedRect || dirty) {
+        cachedRect = node.getBoundingClientRect();
+        dirty = false;
+      }
+      return cachedRect;
+    },
+    release() {
+      detach();
+    },
+  };
+}
+
+/**
  * Interactive Liquid Glass Sheen: mengikuti posisi kursor (--mx, --my)
+ * Dibatasi lock requestAnimationFrame + cache rect saat pointerenter (nol reflow per piksel).
  * Idempotent (aman dipanggil ulang setelah kartu dinamis dirender).
  */
 export function initGlassSheen(selector = '[data-glass-sheen]') {
@@ -39,6 +103,7 @@ export function initGlassSheen(selector = '[data-glass-sheen]') {
     if (node.dataset.sheenBound === '1') return;
     node.dataset.sheenBound = '1';
 
+    const rectCache = createLazyRectCache(node);
     let rafId = null;
     let nextX = 0;
     let nextY = 0;
@@ -50,10 +115,10 @@ export function initGlassSheen(selector = '[data-glass-sheen]') {
     };
 
     node.addEventListener(
-      'pointermove',
+      'pointerenter',
       (e) => {
         if (e.pointerType === 'touch') return;
-        const rect = node.getBoundingClientRect();
+        const rect = rectCache.prime();
         nextX = e.clientX - rect.left;
         nextY = e.clientY - rect.top;
         if (rafId === null) {
@@ -62,11 +127,37 @@ export function initGlassSheen(selector = '[data-glass-sheen]') {
       },
       { passive: true }
     );
+
+    node.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType === 'touch') return;
+        const rect = rectCache.read();
+        nextX = e.clientX - rect.left;
+        nextY = e.clientY - rect.top;
+        if (rafId === null) {
+          rafId = window.requestAnimationFrame(flush);
+        }
+      },
+      { passive: true }
+    );
+
+    const onLeave = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      rectCache.release();
+    };
+
+    node.addEventListener('pointerleave', onLeave, { passive: true });
+    node.addEventListener('pointercancel', onLeave, { passive: true });
   });
 }
 
 /**
  * Magnetic / Spring Micro-Interaction halus pada tombol pil (max ±3.5px).
+ * Menggunakan cache rect pointerenter + lock requestAnimationFrame.
  */
 export function initMagneticButtons(selector = '.btn-pill, .btn-nav-connect') {
   if (prefersReducedMotion()) return;
@@ -77,22 +168,49 @@ export function initMagneticButtons(selector = '.btn-pill, .btn-nav-connect') {
     node.dataset.magneticBound = '1';
 
     const maxPull = node.classList.contains('btn-nav-connect') ? 2.5 : 3.5;
+    const rectCache = createLazyRectCache(node);
+    let rafId = null;
+    let magX = 0;
+    let magY = 0;
+
+    const flush = () => {
+      rafId = null;
+      node.style.setProperty('--mag-x', `${magX.toFixed(2)}px`);
+      node.style.setProperty('--mag-y', `${magY.toFixed(2)}px`);
+    };
+
+    node.addEventListener(
+      'pointerenter',
+      (e) => {
+        if (e.pointerType === 'touch') return;
+        rectCache.prime();
+      },
+      { passive: true }
+    );
 
     node.addEventListener(
       'pointermove',
       (e) => {
         if (e.pointerType === 'touch') return;
-        const rect = node.getBoundingClientRect();
+        const rect = rectCache.read();
         if (!rect.width || !rect.height) return;
         const relX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
         const relY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-        node.style.setProperty('--mag-x', `${(relX * maxPull).toFixed(2)}px`);
-        node.style.setProperty('--mag-y', `${(relY * maxPull).toFixed(2)}px`);
+        magX = relX * maxPull;
+        magY = relY * maxPull;
+        if (rafId === null) {
+          rafId = window.requestAnimationFrame(flush);
+        }
       },
       { passive: true }
     );
 
     const reset = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      rectCache.release();
       node.style.setProperty('--mag-x', '0px');
       node.style.setProperty('--mag-y', '0px');
     };
@@ -103,21 +221,22 @@ export function initMagneticButtons(selector = '.btn-pill, .btn-nav-connect') {
 }
 
 /**
- * Smooth Scroll-Reveal berbasis IntersectionObserver untuk kartu sensor, grafik, dan tim.
+ * Smooth Staggered Scroll-Reveal sekali jalan berbasis IntersectionObserver
+ * untuk kartu sensor, grafik/hub, dan 6 kartu Tim Kami.
  */
 export function initScrollReveal() {
   const targets = document.querySelectorAll('.reveal');
   if (!targets.length) return;
 
   const settleCards = (node) => {
-    node.querySelectorAll('.sensor-bento, .team-card').forEach((card) => {
+    node.querySelectorAll('.sensor-bento, .bento-card, .team-card').forEach((card) => {
       card.classList.add('reveal-settled');
     });
   };
 
   const revealNow = (node) => {
     node.classList.add('is-visible');
-    window.setTimeout(() => settleCards(node), 900);
+    window.setTimeout(() => settleCards(node), 820);
   };
 
   if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
@@ -137,40 +256,56 @@ export function initScrollReveal() {
         }
       });
     },
-    { threshold: 0.01, rootMargin: '0px 0px 80px 0px' }
+    { threshold: 0.01, rootMargin: '0px 0px 60px 0px' }
   );
 
   targets.forEach((node) => observer.observe(node));
 }
 
 /**
- * Transisi kedalaman optik Navbar saat halaman di-scroll.
+ * Transisi kedalaman optik Navbar berbasis IntersectionObserver murni (nol event scroll).
  */
 export function initNavbarScroll(navEl) {
   if (!navEl) return;
-  let ticking = false;
 
-  const update = () => {
-    ticking = false;
-    navEl.classList.toggle('is-scrolled', window.scrollY > 12);
-  };
+  if (!('IntersectionObserver' in window)) {
+    navEl.classList.add('is-scrolled');
+    return;
+  }
 
-  update();
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(update);
-      }
+  let sentinel = document.getElementById('navScrollSentinel');
+  if (!sentinel) {
+    sentinel = document.createElement('div');
+    sentinel.id = 'navScrollSentinel';
+    sentinel.className = 'nav-scroll-sentinel';
+    sentinel.setAttribute('aria-hidden', 'true');
+    navEl.parentNode?.insertBefore(sentinel, navEl);
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[entries.length - 1];
+      if (!entry) return;
+      navEl.classList.toggle('is-scrolled', !entry.isIntersecting);
     },
-    { passive: true }
+    { threshold: 0 }
   );
+
+  observer.observe(sentinel);
 }
 
+const NAV_PILL_BASE_WIDTH = 80; // Sesuai width: 80px pada .nav-active-pill di css/glass.css
+const SECTION_ORDER = ['beranda', 'pantau', 'detail-hub', 'tim-kami'];
+const HUB_TAB_NAV_MAP = {
+  telemetry: 'grafik',
+  logs: 'grafik',
+  notifications: 'notifikasi',
+  control: 'pengaturan',
+};
+
 /**
- * Sliding Active Pill Indicator pada Navbar + Scroll-Spy otomatis.
- * Bergerak mulus mengikuti section yang sedang dilihat atau tab hub yang aktif.
+ * Sliding Active Pill Indicator pada Navbar + Scroll-Spy IntersectionObserver murni.
+ * Menganimasikan pil 100% di GPU via transform: translate3d(x, 0, 0) scaleX(...) tanpa reflow.
  */
 export class NavbarScrollSpy {
   constructor(navLinksContainer, options = {}) {
@@ -179,41 +314,121 @@ export class NavbarScrollSpy {
     this.links = navLinksContainer ? Array.from(navLinksContainer.querySelectorAll('.nav-link')) : [];
     this.getActiveHubTab = options.getActiveHubTab || (() => 'telemetry');
     this.activeLink = null;
+    this.activeKey = '';
+    this.currentSection = 'beranda';
+    this.visibleSections = new Set(['beranda']);
+    this.footerVisible = false;
     this.manualLockUntil = 0;
+    this._metrics = new Map();
 
     if (!this.container || !this.pill || !this.links.length) return;
 
-    this._onScroll = this._handleScroll.bind(this);
-    this._onResize = () => this.syncPill();
+    this._setupObservers();
 
-    let scrollTicking = false;
-    window.addEventListener(
-      'scroll',
-      () => {
-        if (!scrollTicking) {
-          scrollTicking = true;
-          window.requestAnimationFrame(() => {
-            scrollTicking = false;
-            this._onScroll();
-          });
-        }
-      },
-      { passive: true }
-    );
-
+    this._onResize = () => {
+      this.measureLinks();
+      this.syncPill();
+    };
     window.addEventListener('resize', this._onResize, { passive: true });
+
     if (typeof ResizeObserver !== 'undefined') {
-      this.ro = new ResizeObserver(() => this.syncPill());
+      this.ro = new ResizeObserver(() => {
+        this.measureLinks();
+        this.syncPill();
+      });
       this.ro.observe(this.container);
     }
 
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => this.syncPill());
+      document.fonts.ready.then(() => {
+        this.measureLinks();
+        this.syncPill();
+      });
     }
 
-    // Set initial active item
+    this.measureLinks();
     this.setActiveByKey('beranda');
-    window.requestAnimationFrame(() => this.syncPill());
+    window.requestAnimationFrame(() => {
+      this.measureLinks();
+      this.syncPill();
+    });
+  }
+
+  measureLinks() {
+    if (!this.links.length) return;
+    this._metrics.clear();
+    for (const link of this.links) {
+      this._metrics.set(link, {
+        left: link.offsetLeft,
+        width: link.offsetWidth,
+      });
+    }
+  }
+
+  _setupObservers() {
+    if (!('IntersectionObserver' in window)) return;
+
+    // Pita horizontal tipis ~28%–38% dari atas viewport untuk deteksi section akurat tanpa getBoundingClientRect
+    this.sectionObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const id = entry.target.id;
+          if (!id) return;
+          if (entry.isIntersecting) {
+            this.visibleSections.add(id);
+          } else {
+            this.visibleSections.delete(id);
+          }
+        });
+        this._resolveActiveSection();
+      },
+      { rootMargin: '-28% 0px -62% 0px', threshold: 0 }
+    );
+
+    SECTION_ORDER.forEach((id) => {
+      const sec = document.getElementById(id);
+      if (sec) this.sectionObserver.observe(sec);
+    });
+
+    // Sorot "Tim Kami" otomatis saat footer terlihat di bagian bawah halaman
+    const footer = document.querySelector('.apple-footer');
+    if (footer) {
+      this.footerObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!entry) return;
+          this.footerVisible = Boolean(entry.isIntersecting);
+          this._resolveActiveSection();
+        },
+        { threshold: 0.25 }
+      );
+      this.footerObserver.observe(footer);
+    }
+  }
+
+  _resolveActiveSection() {
+    if (this.footerVisible) {
+      this.currentSection = 'tim-kami';
+    } else {
+      let picked = null;
+      for (const id of SECTION_ORDER) {
+        if (this.visibleSections.has(id)) {
+          picked = id;
+        }
+      }
+      if (picked) {
+        this.currentSection = picked;
+      }
+    }
+
+    if (performance.now() < this.manualLockUntil) return;
+
+    if (this.currentSection === 'detail-hub') {
+      const hubTab = this.getActiveHubTab();
+      this.setActiveByKey(HUB_TAB_NAV_MAP[hubTab] || 'grafik');
+    } else {
+      this.setActiveByKey(this.currentSection);
+    }
   }
 
   _findLinkByKey(key) {
@@ -227,11 +442,19 @@ export class NavbarScrollSpy {
   setActiveByKey(key, lockMs = 0) {
     if (lockMs > 0) {
       this.manualLockUntil = performance.now() + lockMs;
+      if (key === 'grafik' || key === 'notifikasi' || key === 'pengaturan') {
+        this.currentSection = 'detail-hub';
+      } else if (SECTION_ORDER.includes(key)) {
+        this.currentSection = key;
+      }
     }
+
     const targetLink = this._findLinkByKey(key);
     if (!targetLink) return;
+    if (this.activeLink === targetLink && this.activeKey === key) return;
 
     this.activeLink = targetLink;
+    this.activeKey = key;
     this.links.forEach((l) => {
       const isAct = l === targetLink;
       l.classList.toggle('active', isAct);
@@ -243,78 +466,26 @@ export class NavbarScrollSpy {
   }
 
   syncHubTab(hubTab) {
-    const map = {
-      telemetry: 'grafik',
-      logs: 'grafik',
-      notifications: 'notifikasi',
-      control: 'pengaturan',
-    };
-    const key = map[hubTab] || 'grafik';
-    // Only snap if user is currently viewing detail-hub or triggered directly
-    if (this._isDetailHubInView()) {
+    const key = HUB_TAB_NAV_MAP[hubTab] || 'grafik';
+    if (this.currentSection === 'detail-hub' || this.visibleSections.has('detail-hub')) {
       this.setActiveByKey(key);
-    }
-  }
-
-  _isDetailHubInView() {
-    const hub = document.getElementById('detail-hub');
-    if (!hub) return false;
-    const rect = hub.getBoundingClientRect();
-    const anchor = window.innerHeight * 0.36;
-    return rect.top <= anchor && rect.bottom >= anchor;
-  }
-
-  _handleScroll() {
-    if (performance.now() < this.manualLockUntil) return;
-
-    const scrollY = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight;
-    const winHeight = window.innerHeight;
-
-    // Jika mendekati dasar halaman, sorot Tim Kami
-    if (scrollY + winHeight >= docHeight - 60) {
-      this.setActiveByKey('tim-kami');
-      return;
-    }
-
-    const anchorY = Math.min(260, winHeight * 0.34);
-    const sectionOrder = ['beranda', 'pantau', 'detail-hub', 'tim-kami'];
-    let currentSection = 'beranda';
-
-    for (const id of sectionOrder) {
-      const sec = document.getElementById(id);
-      if (!sec) continue;
-      const rect = sec.getBoundingClientRect();
-      if (rect.top <= anchorY) {
-        currentSection = id;
-      }
-    }
-
-    if (currentSection === 'detail-hub') {
-      const hubTab = this.getActiveHubTab();
-      const map = {
-        telemetry: 'grafik',
-        logs: 'grafik',
-        notifications: 'notifikasi',
-        control: 'pengaturan',
-      };
-      this.setActiveByKey(map[hubTab] || 'grafik');
-    } else {
-      this.setActiveByKey(currentSection);
     }
   }
 
   syncPill() {
     if (!this.container || !this.pill || !this.activeLink) return;
-    const width = this.activeLink.offsetWidth;
-    const left = this.activeLink.offsetLeft;
-    if (width <= 0) {
+    let metric = this._metrics.get(this.activeLink);
+    if (!metric || metric.width <= 0) {
+      this.measureLinks();
+      metric = this._metrics.get(this.activeLink);
+    }
+    if (!metric || metric.width <= 0) {
       this.pill.style.opacity = '0';
       return;
     }
+    const scaleX = metric.width / NAV_PILL_BASE_WIDTH;
     this.pill.style.opacity = '1';
-    this.pill.style.width = `${width}px`;
-    this.pill.style.transform = `translate3d(${left}px, 0, 0)`;
+    this.pill.style.transform = `translate3d(${metric.left.toFixed(2)}px, 0, 0) scaleX(${scaleX.toFixed(4)})`;
   }
 }
 
@@ -400,13 +571,15 @@ export class SmoothNumberAnimator {
  */
 const AMBIENT_MOODS = ['mood-idle', 'mood-safe', 'mood-warn', 'mood-danger', 'mood-dark'];
 let lastIslandState = '';
+let islandMorphRaf = null;
 
 export function morphDynamicIsland(islandEl, stateKey) {
   const validMood = ['safe', 'warn', 'danger', 'dark'].includes(stateKey) ? stateKey : 'idle';
+  const moodCls = `mood-${validMood}`;
 
-  if (document.body) {
+  if (document.body && !document.body.classList.contains(moodCls)) {
     AMBIENT_MOODS.forEach((cls) => document.body.classList.remove(cls));
-    document.body.classList.add(`mood-${validMood}`);
+    document.body.classList.add(moodCls);
   }
 
   if (!islandEl || prefersReducedMotion()) {
@@ -416,9 +589,18 @@ export function morphDynamicIsland(islandEl, stateKey) {
 
   if (validMood !== lastIslandState) {
     lastIslandState = validMood;
+    if (islandMorphRaf !== null) {
+      window.cancelAnimationFrame(islandMorphRaf);
+      islandMorphRaf = null;
+    }
     islandEl.classList.remove('is-morphing');
-    void islandEl.offsetWidth;
-    islandEl.classList.add('is-morphing');
+    // Hindari forced layout reflow (offsetWidth) — jadwalkan di frame berikutnya
+    islandMorphRaf = window.requestAnimationFrame(() => {
+      islandMorphRaf = window.requestAnimationFrame(() => {
+        islandMorphRaf = null;
+        islandEl.classList.add('is-morphing');
+      });
+    });
     islandEl.addEventListener(
       'animationend',
       () => islandEl.classList.remove('is-morphing'),
@@ -427,33 +609,47 @@ export function morphDynamicIsland(islandEl, stateKey) {
   }
 }
 
+const SEG_PILL_BASE_WIDTH = 150; // Sesuai width: 150px pada .seg-indicator di css/glass.css
+
 /**
- * Sliding Liquid Glass Pill Indicator untuk Segmented Control.
+ * Sliding Liquid Glass Pill Indicator untuk Segmented Control (100% GPU translate3d + scaleX).
  */
 export class SegmentedIndicator {
   constructor(containerEl) {
     this.container = containerEl;
     this.indicator = containerEl ? containerEl.querySelector('.seg-indicator') : null;
+    this._metrics = new Map();
     if (!this.container || !this.indicator) return;
 
     this.container.classList.add('has-indicator');
 
-    this._onResize = () => this.sync();
+    this._onResize = () => this.sync(true);
     window.addEventListener('resize', this._onResize, { passive: true });
 
     if (typeof ResizeObserver !== 'undefined') {
-      this.ro = new ResizeObserver(() => this.sync());
+      this.ro = new ResizeObserver(() => this.sync(true));
       this.ro.observe(this.container);
     }
 
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => this.sync());
+      document.fonts.ready.then(() => this.sync(true));
     }
 
-    window.requestAnimationFrame(() => this.sync());
+    window.requestAnimationFrame(() => this.sync(true));
   }
 
-  sync() {
+  measureButtons() {
+    if (!this.container) return;
+    this._metrics.clear();
+    this.container.querySelectorAll('.seg-btn').forEach((btn) => {
+      this._metrics.set(btn, {
+        left: btn.offsetLeft,
+        width: btn.offsetWidth,
+      });
+    });
+  }
+
+  sync(forceMeasure = false) {
     if (!this.container || !this.indicator) return;
     const activeBtn = this.container.querySelector('.seg-btn.active');
     if (!activeBtn) {
@@ -461,13 +657,15 @@ export class SegmentedIndicator {
       return;
     }
 
-    const offsetLeft = activeBtn.offsetLeft;
-    const width = activeBtn.offsetWidth;
+    if (forceMeasure || !this._metrics.has(activeBtn)) {
+      this.measureButtons();
+    }
 
-    if (width <= 0) return;
+    const metric = this._metrics.get(activeBtn);
+    if (!metric || metric.width <= 0) return;
 
+    const scaleX = metric.width / SEG_PILL_BASE_WIDTH;
     this.indicator.style.opacity = '1';
-    this.indicator.style.width = `${width}px`;
-    this.indicator.style.transform = `translate3d(${offsetLeft - 5}px, 0, 0)`;
+    this.indicator.style.transform = `translate3d(${(metric.left - 5).toFixed(2)}px, 0, 0) scaleX(${scaleX.toFixed(4)})`;
   }
 }

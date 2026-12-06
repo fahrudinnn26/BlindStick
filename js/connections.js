@@ -68,7 +68,21 @@ export function parseSensorPayload(line) {
       const air = Number(obj.air ?? obj.water ?? obj.nilaiAir);
       const cahaya = Number(obj.cahaya ?? obj.light ?? obj.ldr ?? obj.nilaiCahaya);
       if (!Number.isNaN(jarak) && !Number.isNaN(air) && !Number.isNaN(cahaya)) {
-        return { jarak, air, cahaya, clean };
+        const rawBJarak = obj.bJarak ?? obj.batasJarak;
+        const rawBAir = obj.bAir ?? obj.batasAir;
+        const rawBGelap = obj.bGelap ?? obj.batasGelap;
+        const bJarak = rawBJarak !== undefined ? parseInt(rawBJarak, 10) : NaN;
+        const bAir = rawBAir !== undefined ? parseInt(rawBAir, 10) : NaN;
+        const bGelap = rawBGelap !== undefined ? parseInt(rawBGelap, 10) : NaN;
+        const hasEeprom = !Number.isNaN(bJarak) || !Number.isNaN(bAir) || !Number.isNaN(bGelap);
+        const eepromThresholds = hasEeprom
+          ? {
+              jarak: Number.isNaN(bJarak) ? null : bJarak,
+              air: Number.isNaN(bAir) ? null : bAir,
+              gelap: Number.isNaN(bGelap) ? null : bGelap,
+            }
+          : null;
+        return { jarak, air, cahaya, clean, eepromThresholds };
       }
     } catch {
       // Lanjut ke fallback regex teks
@@ -102,6 +116,7 @@ export class ConnectionManager {
     this.onError = callbacks.onError || (() => {});
 
     this.mode = 'offline'; // 'offline' | 'connecting' | 'mqtt' | 'usb' | 'sim'
+    this.activeMqttTopic = storage.get(STORAGE_KEYS.mqttTopic, MQTT_CONFIG.defaultTopic);
     this.mqttClient = null;
     this.port = null;
     this.reader = null;
@@ -113,6 +128,10 @@ export class ConnectionManager {
 
   getMode() {
     return this.mode;
+  }
+
+  getActiveMqttTopic() {
+    return this.activeMqttTopic || storage.get(STORAGE_KEYS.mqttTopic, MQTT_CONFIG.defaultTopic);
   }
 
   isConnected() {
@@ -146,7 +165,14 @@ export class ConnectionManager {
 
     const parsed = parseSensorPayload(clean);
     if (parsed) {
-      this.onData(parsed.jarak, parsed.air, parsed.cahaya, `[${sourceLabel}] ${parsed.clean}`, sourceLabel);
+      this.onData(
+        parsed.jarak,
+        parsed.air,
+        parsed.cahaya,
+        `[${sourceLabel}] ${parsed.clean}`,
+        sourceLabel,
+        parsed.eepromThresholds || null
+      );
     } else {
       this.onRawMessage(`${sourceLabel}: ${clean}`);
     }
@@ -164,6 +190,7 @@ export class ConnectionManager {
     await this.disconnectAll();
 
     const topic = (rawTopic || '').trim() || MQTT_CONFIG.defaultTopic;
+    this.activeMqttTopic = topic;
     storage.set(STORAGE_KEYS.mqttTopic, topic);
 
     this._setMode('connecting', 'Menghubungkan MQTT', topic);

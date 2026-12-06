@@ -16,7 +16,7 @@ import {
   storage,
 } from './config.js';
 import { ConnectionManager } from './connections.js';
-import { NotificationGateway } from './notifications.js';
+import { NotificationGateway, getModeLabelMeta } from './notifications.js';
 import { VoiceAssistant } from './voice.js';
 import { TelemetryChart } from './charts.js';
 import { DigitalTwinScene } from './scene3d.js';
@@ -26,6 +26,7 @@ import {
   SegmentedIndicator,
   SmoothNumberAnimator,
   initGlassSheen,
+  initHeroChoreoCleanup,
   initMagneticButtons,
   initNavbarScroll,
   initScrollReveal,
@@ -50,6 +51,15 @@ const appState = {
   thresholdDebounceTimer: null,
   ackTimeoutTimer: null,
   lastSyncedSignature: '',
+  lastEepromSignature: '',
+  lastThresholdCache: '',
+  lastLogCountText: '0',
+  isPrinting: false,
+  sessionStats: {
+    obstacleCount: 0,
+    waterCount: 0,
+    minDistanceCm: null,
+  },
 };
 
 // ============================================================================
@@ -65,6 +75,11 @@ const navScrollSpy = new NavbarScrollSpy(el('mainNavLinks'), {
 
 const notifGateway = new NotificationGateway({
   onStatus: (text, type) => setNotifStatus(text, type),
+  getContext: () => ({
+    mode: connManager.getMode(),
+    mqttTopic: connManager.getActiveMqttTopic() || el('mqttTopic')?.value || MQTT_CONFIG.defaultTopic,
+    thresholds: getThresholds(),
+  }),
 });
 
 const voiceAssistant = new VoiceAssistant({
@@ -80,7 +95,12 @@ const voiceAssistant = new VoiceAssistant({
 
 const connManager = new ConnectionManager({
   onStatusChange: (mode, label) => handleConnectionUI(mode, label),
-  onData: (jarak, air, cahaya, rawText) => processSensorData(jarak, air, cahaya, rawText),
+  onData: (jarak, air, cahaya, rawText, sourceLabel, eepromThresholds) => {
+    if (eepromThresholds) {
+      syncThresholdsFromTelemetry(eepromThresholds, sourceLabel);
+    }
+    processSensorData(jarak, air, cahaya, rawText);
+  },
   onAck: (ack, sourceLabel) => handleSerialAck(ack, sourceLabel),
   onRawMessage: (text) => {
     const line = el('rawSerialLine');
@@ -116,7 +136,7 @@ const teamSection = new TeamSection({
 // ============================================================================
 function applyUiTheme(theme, animate = false) {
   const valid = theme === 'light' ? 'light' : 'dark';
-  if (animate) triggerThemeTransition(400);
+  if (animate) triggerThemeTransition(360);
 
   appState.uiTheme = valid;
   document.documentElement.setAttribute('data-theme', valid);
@@ -129,10 +149,15 @@ function applyUiTheme(theme, animate = false) {
   if (iconMoon) iconMoon.style.display = valid === 'light' ? 'block' : 'none';
   if (btn) {
     btn.title = valid === 'dark' ? 'Ganti ke Tema Terang' : 'Ganti ke Tema Gelap';
+    if (animate) {
+      btn.classList.remove('is-switching');
+      window.requestAnimationFrame(() => btn.classList.add('is-switching'));
+      btn.addEventListener('animationend', () => btn.classList.remove('is-switching'), { once: true });
+    }
   }
 
   twinScene.setTheme(valid);
-  chart.draw();
+  chart.invalidateTheme();
 }
 
 // ============================================================================
@@ -272,10 +297,29 @@ function handleConnectionUI(mode) {
   modalActiveBar.classList.toggle('visible', isLive || mode === 'connecting');
   simBox.classList.toggle('visible', mode === 'sim');
 
+  if (!isLive) {
+    appState.lastEepromSignature = '';
+  }
+
+  updateNotifModeBadge(mode);
+  renderSessionMetrics();
+
   twinScene.updateState({
     connected: isLive,
     connectionMode: mode,
   });
+}
+
+function updateNotifModeBadge(mode) {
+  const badge = el('notifModeBadge');
+  const textEl = el('notifModeBadgeText');
+  if (!badge || !textEl) return;
+  const meta = getModeLabelMeta(mode);
+  badge.className = 'notif-mode-pill';
+  if (meta.key === 'serial') badge.classList.add('mode-usb');
+  else if (meta.key === 'mqtt') badge.classList.add('mode-mqtt');
+  else if (meta.key === 'simulation') badge.classList.add('mode-sim');
+  textEl.textContent = meta.uiLabel;
 }
 
 function updateDynamicIsland(stateKey, title, meta = '') {
@@ -357,17 +401,21 @@ function getThresholds({ normalizeInputs = false } = {}) {
     if (el('cfgGelap')) el('cfgGelap').value = String(gelap);
   }
 
-  el('showBatasJarak').textContent = jarak;
-  el('showBatasAir').textContent = air;
-  el('showBatasGelap').textContent = gelap;
+  const cacheSig = `${jarak},${air},${gelap}`;
+  if (appState.lastThresholdCache !== cacheSig) {
+    appState.lastThresholdCache = cacheSig;
+    el('showBatasJarak').textContent = jarak;
+    el('showBatasAir').textContent = air;
+    el('showBatasGelap').textContent = gelap;
 
-  const exitHyst = Math.max(0, gelap - 60);
-  const bandEl = el('hysteresisBandText');
-  if (bandEl) {
-    bandEl.textContent = `Gelap > ${gelap} · Terang < ${exitHyst} (2 dtk) · Reset 5 dtk`;
+    const exitHyst = Math.max(0, gelap - 60);
+    const bandEl = el('hysteresisBandText');
+    if (bandEl) {
+      bandEl.textContent = `Gelap > ${gelap} · Terang < ${exitHyst} (2 dtk) · Reset 5 dtk`;
+    }
+
+    chart.setThresholds({ jarak, air, gelap });
   }
-
-  chart.setThresholds({ jarak, air, gelap });
   return { jarak, air, gelap };
 }
 
@@ -596,11 +644,63 @@ function syncSensorCardsUI() {
   }
 }
 
+/**
+ * Baca & sinkronkan batas EEPROM Arduino (bJarak/bAir/bGelap) dari payload JSON telemetri
+ * selama pengguna tidak sedang mengetik dan tidak ada pengiriman SET: yang sedang menunggu ACK.
+ */
+function syncThresholdsFromTelemetry(eeprom, sourceLabel = '') {
+  if (!eeprom || connManager.isSimulating()) return;
+  if (appState.thresholdDebounceTimer || appState.ackTimeoutTimer) return;
+
+  const activeId = document.activeElement?.id;
+  if (activeId === 'cfgJarak' || activeId === 'cfgAir' || activeId === 'cfgGelap') {
+    return;
+  }
+
+  const cur = getThresholds();
+  const j =
+    eeprom.jarak !== null
+      ? clampThreshold(eeprom.jarak, cur.jarak, SENSOR_LIMITS.jarakMin, SENSOR_LIMITS.jarakMax)
+      : cur.jarak;
+  const a =
+    eeprom.air !== null
+      ? clampThreshold(eeprom.air, cur.air, SENSOR_LIMITS.airMin, SENSOR_LIMITS.airMax)
+      : cur.air;
+  const g =
+    eeprom.gelap !== null
+      ? clampThreshold(eeprom.gelap, cur.gelap, SENSOR_LIMITS.gelapMin, SENSOR_LIMITS.gelapMax)
+      : cur.gelap;
+
+  const sig = `${j},${a},${g}`;
+  if (sig === appState.lastEepromSignature) return;
+  appState.lastEepromSignature = sig;
+  appState.lastSyncedSignature = sig;
+
+  if (j !== cur.jarak || a !== cur.air || g !== cur.gelap) {
+    if (el('cfgJarak')) el('cfgJarak').value = String(j);
+    if (el('cfgAir')) el('cfgAir').value = String(a);
+    if (el('cfgGelap')) el('cfgGelap').value = String(g);
+    persistThresholds({ normalizeInputs: false });
+    const src = sourceLabel ? ` (${sourceLabel})` : '';
+    setThresholdSyncStatus(
+      `Batas EEPROM terbaca dari perangkat${src}: Jarak ≤ ${j} cm, Air > ${a}, Gelap > ${g}`,
+      'ok'
+    );
+  }
+}
+
 function setCalmBadge(id, text, cls) {
   const b = el(id);
   if (!b) return;
+  const nextClass = 'calm-badge' + (cls ? ' ' + cls : '');
+  const currentBase = b.className.replace(/\bis-pop\b/g, '').replace(/\s+/g, ' ').trim();
+  if (b.textContent === text && currentBase === nextClass) return;
   b.textContent = text;
-  b.className = 'calm-badge' + (cls ? ' ' + cls : '');
+  b.className = nextClass;
+  window.requestAnimationFrame(() => {
+    b.classList.add('is-pop');
+  });
+  b.addEventListener('animationend', () => b.classList.remove('is-pop'), { once: true });
 }
 
 // ============================================================================
@@ -649,7 +749,7 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
   // Evaluasi Histeresis LDR
   const hyst = voiceAssistant.evaluateLdrHysteresis(cahaya, th.gelap, lOn, nowMs);
 
-  // 1. Kartu Sensor Jarak (Sky #0EA5E9 / Warm Amber saat Halangan, skala penuh 0–400 cm)
+  // 1. Kartu Sensor Jarak (Sky #0EA5E9 / Warm Amber saat Halangan, skala penuh 0–400 cm, 100% GPU scaleX)
   const isOutOfRange =
     uOn && (jarak >= SENSOR_LIMITS.outOfRangeSentinel || jarak > SENSOR_LIMITS.ultrasonicMax);
   const isNear = uOn && !isOutOfRange && jarak > 0 && jarak <= th.jarak;
@@ -657,65 +757,52 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
   if (uOn) {
     if (isOutOfRange) {
       numberAnimator.setText(el('valJarak'), '>400');
-      barJarak.style.width = '100%';
+      barJarak.style.transform = 'scaleX(1)';
       barJarak.style.backgroundColor = 'var(--sem-sky)';
-      barJarak.style.boxShadow = '0 0 10px rgba(14, 165, 233, 0.35)';
       setCalmBadge('txtJarakStatus', 'Di luar jangkauan > 400 cm', 'pill-ok');
     } else {
       numberAnimator.setNumber(el('valJarak'), jarak);
-      const pct = Math.min(
-        100,
-        Math.max(0, (Math.min(jarak, SENSOR_LIMITS.ultrasonicMax) / SENSOR_LIMITS.ultrasonicMax) * 100)
+      const ratio = Math.min(
+        1,
+        Math.max(0, Math.min(jarak, SENSOR_LIMITS.ultrasonicMax) / SENSOR_LIMITS.ultrasonicMax)
       );
-      barJarak.style.width = `${pct.toFixed(1)}%`;
+      barJarak.style.transform = `scaleX(${ratio.toFixed(4)})`;
       barJarak.style.backgroundColor = isNear ? 'var(--sem-amber)' : 'var(--sem-sky)';
-      barJarak.style.boxShadow = isNear
-        ? '0 0 12px rgba(245, 158, 11, 0.45)'
-        : '0 0 10px rgba(14, 165, 233, 0.35)';
       setCalmBadge('txtJarakStatus', isNear ? 'Halangan Dekat' : 'Aman', isNear ? 'pill-warn' : 'pill-ok');
     }
   } else {
     numberAnimator.setText(el('valJarak'), 'Off');
-    barJarak.style.width = '0%';
-    barJarak.style.boxShadow = 'none';
+    barJarak.style.transform = 'scaleX(0)';
     setCalmBadge('txtJarakStatus', 'Nonaktif', '');
   }
 
-  // 2. Kartu Sensor Air (Emerald saat Kering / Coral #F43F5E saat Basah)
+  // 2. Kartu Sensor Air (Emerald saat Kering / Coral #F43F5E saat Basah, 100% GPU scaleX)
   const isWet = wOn && air > th.air;
   const barAir = el('barAir');
   if (wOn) {
     numberAnimator.setNumber(el('valAir'), air);
-    const pct = Math.min(100, Math.max(0, (air / 1023) * 100));
-    barAir.style.width = `${pct.toFixed(1)}%`;
+    const ratio = Math.min(1, Math.max(0, air / 1023));
+    barAir.style.transform = `scaleX(${ratio.toFixed(4)})`;
     barAir.style.backgroundColor = isWet ? 'var(--sem-coral)' : 'var(--sem-emerald)';
-    barAir.style.boxShadow = isWet
-      ? '0 0 12px rgba(244, 63, 94, 0.48)'
-      : '0 0 10px rgba(16, 185, 129, 0.32)';
     setCalmBadge('txtAirStatus', isWet ? 'Ada Genangan' : 'Kering', isWet ? 'pill-danger' : 'pill-ok');
   } else {
     numberAnimator.setText(el('valAir'), 'Off');
-    barAir.style.width = '0%';
-    barAir.style.boxShadow = 'none';
+    barAir.style.transform = 'scaleX(0)';
     setCalmBadge('txtAirStatus', 'Nonaktif', '');
   }
 
-  // 3. Kartu Sensor Cahaya LDR (Warm Amber #F59E0B saat Gelap / Emerald saat Terang)
+  // 3. Kartu Sensor Cahaya LDR (Warm Amber #F59E0B saat Gelap / Emerald saat Terang, 100% GPU scaleX)
   const isDark = lOn && hyst.isDark;
   const barCahaya = el('barCahaya');
   if (lOn) {
     numberAnimator.setNumber(el('valCahaya'), cahaya);
-    const pct = Math.min(100, Math.max(0, (cahaya / 1023) * 100));
-    barCahaya.style.width = `${pct.toFixed(1)}%`;
+    const ratio = Math.min(1, Math.max(0, cahaya / 1023));
+    barCahaya.style.transform = `scaleX(${ratio.toFixed(4)})`;
     barCahaya.style.backgroundColor = isDark ? 'var(--sem-amber)' : 'var(--sem-emerald)';
-    barCahaya.style.boxShadow = isDark
-      ? '0 0 12px rgba(245, 158, 11, 0.46)'
-      : '0 0 10px rgba(16, 185, 129, 0.32)';
     setCalmBadge('txtCahayaStatus', isDark ? 'Suasana Gelap' : 'Terang', isDark ? 'pill-dark' : 'pill-ok');
   } else {
     numberAnimator.setText(el('valCahaya'), 'Off');
-    barCahaya.style.width = '0%';
-    barCahaya.style.boxShadow = 'none';
+    barCahaya.style.transform = 'scaleX(0)';
     setCalmBadge('txtCahayaStatus', 'Nonaktif', '');
   }
 
@@ -800,6 +887,18 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
     timeLabel: timeStr,
   });
 
+  // Perbarui jarak terdekat sesi dari pembacaan ultrasonik valid
+  if (uOn && !isOutOfRange && Number.isFinite(jarak) && jarak > 0) {
+    const roundedDist = Math.round(jarak);
+    if (
+      appState.sessionStats.minDistanceCm === null ||
+      roundedDist < appState.sessionStats.minDistanceCm
+    ) {
+      appState.sessionStats.minDistanceCm = roundedDist;
+      renderSessionMetrics();
+    }
+  }
+
   // Rekam Riwayat
   if (stateKey !== appState.lastStateKey || nowMs - appState.lastLogTime >= 2000) {
     appState.lastLogTime = nowMs;
@@ -814,13 +913,16 @@ function processSensorData(rawJarak, rawAir, rawCahaya, rawText = '', isSilentRe
   }
   appState.lastStateKey = stateKey;
 
-  // Peringatan Otomatis WA / Telegram
+  // Peringatan Otomatis WA / Telegram (dibedakan per mode koneksi aktif)
   notifGateway.maybeSendAutoAlert({
+    mode: connManager.getMode(),
+    thresholds: th,
+    mqttTopic: connManager.getActiveMqttTopic() || el('mqttTopic')?.value || MQTT_CONFIG.defaultTopic,
     stateKey,
     labelStatus,
-    jarak: uOn ? (isOutOfRange ? '> 400' : jarak) : 0,
-    air: wOn ? air : 0,
-    cahaya: lOn ? cahaya : 0,
+    jarak: uOn ? (isOutOfRange ? '> 400' : jarak) : 'Off',
+    air: wOn ? air : 'Off',
+    cahaya: lOn ? cahaya : 'Off',
     timeStr,
     nowMs,
   });
@@ -886,11 +988,48 @@ function setNotifStatus(text, type = 'muted') {
 }
 
 // ============================================================================
-// TABEL RIWAYAT, FILTER & EXPORT CSV
+// RINGKASAN METRIK SESI, TABEL RIWAYAT, FILTER, EXPORT CSV & CETAK LAPORAN
 // ============================================================================
+function getActiveSourceDisplay(mode) {
+  if (mode === 'usb') return { label: 'USB Langsung', cls: 'source-usb' };
+  if (mode === 'mqtt') return { label: 'MQTT Live', cls: 'source-mqtt' };
+  if (mode === 'sim') return { label: 'Mode Simulasi', cls: 'source-sim' };
+  if (mode === 'connecting') return { label: 'Menyambungkan...', cls: 'source-sim' };
+  return { label: 'Belum Tersambung', cls: '' };
+}
+
+function renderSessionMetrics() {
+  const obsEl = el('metricObstacleCount');
+  const waterEl = el('metricWaterCount');
+  const distEl = el('metricMinDistance');
+  const srcEl = el('metricActiveSource');
+  const srcChip = el('metricSourceChip');
+
+  const obsText = String(appState.sessionStats.obstacleCount);
+  const waterText = String(appState.sessionStats.waterCount);
+  const distText =
+    appState.sessionStats.minDistanceCm === null
+      ? '--'
+      : `${appState.sessionStats.minDistanceCm} cm`;
+
+  if (obsEl && obsEl.textContent !== obsText) obsEl.textContent = obsText;
+  if (waterEl && waterEl.textContent !== waterText) waterEl.textContent = waterText;
+  if (distEl && distEl.textContent !== distText) distEl.textContent = distText;
+
+  const mode = connManager.getMode();
+  const src = getActiveSourceDisplay(mode);
+  if (srcEl && srcEl.textContent !== src.label) srcEl.textContent = src.label;
+  if (srcChip) {
+    srcChip.className = 'session-metric-chip' + (src.cls ? ` ${src.cls}` : '');
+  }
+}
+
 function appendLog(row) {
   appState.logRows.unshift(row);
   if (appState.logRows.length > 200) appState.logRows.pop();
+  if (row.stateKey === 'warn') appState.sessionStats.obstacleCount += 1;
+  else if (row.stateKey === 'danger') appState.sessionStats.waterCount += 1;
+  renderSessionMetrics();
   renderLogTable();
 }
 
@@ -899,9 +1038,14 @@ function renderLogTable() {
   const tabCount = el('hubLogCount');
   const rowCounter = el('logRowCounter');
 
-  if (tabCount) {
-    tabCount.textContent = String(appState.logRows.length);
-    segmentedIndicator.sync();
+  const countText = String(appState.logRows.length);
+  if (tabCount && appState.lastLogCountText !== countText) {
+    const lengthChanged = appState.lastLogCountText.length !== countText.length;
+    appState.lastLogCountText = countText;
+    tabCount.textContent = countText;
+    if (lengthChanged) {
+      segmentedIndicator.sync(true);
+    }
   }
 
   const filtered =
@@ -924,8 +1068,9 @@ function renderLogTable() {
     return;
   }
 
+  const rowsToRender = appState.isPrinting ? filtered : filtered.slice(0, 80);
   const fragment = document.createDocumentFragment();
-  filtered.slice(0, 80).forEach((r) => {
+  rowsToRender.forEach((r) => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td class="num-cell">${r.time}</td>
@@ -939,6 +1084,41 @@ function renderLogTable() {
 
   tbody.innerHTML = '';
   tbody.appendChild(fragment);
+}
+
+function preparePrintReportMetadata() {
+  const now = new Date();
+  const stamp = now.toLocaleString('id-ID', {
+    dateStyle: 'long',
+    timeStyle: 'medium',
+    hour12: false,
+  });
+  const mode = connManager.getMode();
+  const src = getActiveSourceDisplay(mode);
+  const topicNote =
+    mode === 'mqtt' ? ` (${connManager.getActiveMqttTopic() || MQTT_CONFIG.defaultTopic})` : '';
+  const th = getThresholds();
+  const filteredCount =
+    appState.logFilter === 'all'
+      ? appState.logRows.length
+      : appState.logRows.filter((r) => r.stateKey === appState.logFilter).length;
+
+  const tsEl = el('printReportTimestamp');
+  const srcEl = el('printReportSource');
+  const thEl = el('printReportThresholds');
+  const cntEl = el('printReportCount');
+
+  if (tsEl) tsEl.textContent = `${stamp} WIB`;
+  if (srcEl) srcEl.textContent = `${src.label}${topicNote}`;
+  if (thEl) thEl.textContent = `Jarak ≤ ${th.jarak} cm · Air > ${th.air} ADC · Gelap > ${th.gelap} ADC`;
+  if (cntEl) cntEl.textContent = `${filteredCount} catatan`;
+}
+
+function printSessionReport() {
+  preparePrintReportMetadata();
+  appState.isPrinting = true;
+  renderLogTable();
+  window.print();
 }
 
 function exportLogCsv() {
@@ -1224,10 +1404,18 @@ function bindEvents() {
     notifGateway.saveTelegramConfig(el('tgToken').value, el('tgChatId').value);
   });
   el('btnTestWa')?.addEventListener('click', () => {
-    notifGateway.testWhatsApp(el('fonnteToken').value, el('fonnteTarget').value);
+    notifGateway.testWhatsApp(el('fonnteToken').value, el('fonnteTarget').value, {
+      mode: connManager.getMode(),
+      mqttTopic: connManager.getActiveMqttTopic() || el('mqttTopic')?.value || MQTT_CONFIG.defaultTopic,
+      thresholds: getThresholds(),
+    });
   });
   el('btnTestTg')?.addEventListener('click', () => {
-    notifGateway.testTelegram(el('tgToken').value, el('tgChatId').value);
+    notifGateway.testTelegram(el('tgToken').value, el('tgChatId').value, {
+      mode: connManager.getMode(),
+      mqttTopic: connManager.getActiveMqttTopic() || el('mqttTopic')?.value || MQTT_CONFIG.defaultTopic,
+      thresholds: getThresholds(),
+    });
   });
   el('notifChannel')?.addEventListener('change', (e) => notifGateway.setChannel(e.target.value));
   el('notifCooldown')?.addEventListener('change', (e) => {
@@ -1247,9 +1435,28 @@ function bindEvents() {
 
   el('btnClearLog')?.addEventListener('click', () => {
     appState.logRows.length = 0;
+    appState.sessionStats.obstacleCount = 0;
+    appState.sessionStats.waterCount = 0;
+    appState.sessionStats.minDistanceCm = null;
+    renderSessionMetrics();
     renderLogTable();
   });
   el('btnExportCsv')?.addEventListener('click', exportLogCsv);
+  el('btnPrintReport')?.addEventListener('click', printSessionReport);
+
+  window.addEventListener('beforeprint', () => {
+    preparePrintReportMetadata();
+    if (!appState.isPrinting) {
+      appState.isPrinting = true;
+      renderLogTable();
+    }
+  });
+  window.addEventListener('afterprint', () => {
+    if (appState.isPrinting) {
+      appState.isPrinting = false;
+      renderLogTable();
+    }
+  });
 }
 
 // ============================================================================
@@ -1316,8 +1523,10 @@ function hydrateSavedConfig() {
   handleConnectionUI('offline');
   setHubTab('telemetry');
   voiceAssistant.evaluateLdrHysteresis(200, getThresholds().gelap, el('toggleLdr').checked, Date.now());
+  renderSessionMetrics();
   renderLogTable();
 
+  initHeroChoreoCleanup();
   initGlassSheen();
   initMagneticButtons();
   initScrollReveal();

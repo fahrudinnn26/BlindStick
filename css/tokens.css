@@ -404,12 +404,12 @@ body {
   transition: background-color 420ms var(--ease-apple), color 320ms var(--ease-apple);
 }
 
-/* Smooth cross-fade across all surfaces when switching Dark <-> Light theme */
+  /* Smooth cross-fade across surfaces when switching Dark <-> Light theme (zero heavy shadow repaint) */
 html.theme-transitioning *,
 html.theme-transitioning *::before,
 html.theme-transitioning *::after {
-  transition-property: background, background-color, border-color, color, box-shadow, fill, stroke !important;
-  transition-duration: 380ms !important;
+  transition-property: background-color, border-color, color, fill, stroke, opacity !important;
+  transition-duration: 340ms !important;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 

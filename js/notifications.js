@@ -1,13 +1,303 @@
 /**
  * notifications.js — Gateway Notifikasi Internet (WhatsApp Fonnte API & Telegram Bot)
- * Lengkap dengan penyimpanan localStorage, tes kirim manual, dan cooldown anti-spam.
+ * Lengkap dengan penyimpanan localStorage, tes kirim manual, cooldown anti-spam,
+ * serta pembedaan format pesan otomatis sesuai mode koneksi aktif:
+ * - simulation (Mode Simulasi / Uji Coba)
+ * - serial (USB Langsung 9600 baud + info batas EEPROM aktif)
+ * - mqtt (Live Nirkabel via HiveMQ + nama topik dipantau)
  */
 
-import { PRODUCT_INFO, STORAGE_KEYS, storage } from './config.js';
+import {
+  DEFAULT_THRESHOLDS,
+  MQTT_CONFIG,
+  PRODUCT_INFO,
+  SERIAL_CONFIG,
+  STORAGE_KEYS,
+  storage,
+} from './config.js';
+
+const SIM_DISCLAIMER =
+  'Catatan: Pesan ini berasal dari Mode Simulasi dashboard untuk keperluan uji coba, bukan kondisi darurat nyata.';
+
+export function normalizeSourceMode(rawMode) {
+  const m = String(rawMode || '').toLowerCase().trim();
+  if (m === 'sim' || m === 'simulation') return 'simulation';
+  if (m === 'usb' || m === 'serial') return 'serial';
+  if (m === 'mqtt') return 'mqtt';
+  return 'offline';
+}
+
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function formatDistanceText(jarak) {
+  if (jarak === 'Off' || jarak === null || jarak === undefined) return 'Nonaktif';
+  const s = String(jarak).trim();
+  if (!s) return 'Nonaktif';
+  return s.toLowerCase().endsWith('cm') ? s : `${s} cm`;
+}
+
+function formatAdcText(value) {
+  if (value === 'Off' || value === null || value === undefined) return 'Nonaktif';
+  const s = String(value).trim();
+  if (!s) return 'Nonaktif';
+  return s.toLowerCase().endsWith('adc') ? s : `${s} ADC`;
+}
+
+function resolveThresholds(thresholds) {
+  return {
+    jarak: thresholds?.jarak ?? DEFAULT_THRESHOLDS.jarak,
+    air: thresholds?.air ?? DEFAULT_THRESHOLDS.air,
+    gelap: thresholds?.gelap ?? DEFAULT_THRESHOLDS.gelap,
+  };
+}
+
+export function getModeLabelMeta(rawMode) {
+  const key = normalizeSourceMode(rawMode);
+  const productName = PRODUCT_INFO.name;
+
+  if (key === 'simulation') {
+    return {
+      key,
+      shortTag: 'SIMULASI',
+      uiLabel: 'Format Pesan: Simulasi / Uji Coba',
+      waHeader: `*[SIMULASI / UJI COBA] ${productName}*`,
+      tgHeader: `<b>[SIMULASI / UJI COBA] ${escapeHtml(productName)}</b>`,
+    };
+  }
+  if (key === 'serial') {
+    return {
+      key,
+      shortTag: 'USB LANGSUNG',
+      uiLabel: 'Format Pesan: Langsung • USB',
+      waHeader: `*[PERINGATAN LANGSUNG • USB] ${productName}*`,
+      tgHeader: `<b>[PERINGATAN LANGSUNG • USB] ${escapeHtml(productName)}</b>`,
+    };
+  }
+  if (key === 'mqtt') {
+    return {
+      key,
+      shortTag: 'LIVE MQTT',
+      uiLabel: 'Format Pesan: Live • MQTT',
+      waHeader: `*[PERINGATAN LIVE • MQTT] ${productName}*`,
+      tgHeader: `<b>[PERINGATAN LIVE • MQTT] ${escapeHtml(productName)}</b>`,
+    };
+  }
+  return {
+    key: 'offline',
+    shortTag: 'STANDBY',
+    uiLabel: 'Format Pesan: Belum Tersambung',
+    waHeader: `*[TES KONEKSI • BELUM TERSAMBUNG] ${productName}*`,
+    tgHeader: `<b>[TES KONEKSI • BELUM TERSAMBUNG] ${escapeHtml(productName)}</b>`,
+  };
+}
+
+/**
+ * Susun pesan peringatan otomatis WhatsApp (Fonnte) & Telegram sesuai mode sumber data.
+ */
+export function buildAlertMessages({
+  mode,
+  labelStatus,
+  jarak,
+  air,
+  cahaya,
+  timeStr,
+  thresholds,
+  mqttTopic,
+}) {
+  const meta = getModeLabelMeta(mode);
+  const th = resolveThresholds(thresholds);
+  const topic = (mqttTopic || '').trim() || MQTT_CONFIG.defaultTopic;
+  const distText = formatDistanceText(jarak);
+  const airText = formatAdcText(air);
+  const lightText = formatAdcText(cahaya);
+  const safeStatus = escapeHtml(labelStatus);
+  const safeDist = escapeHtml(distText);
+  const safeAir = escapeHtml(airText);
+  const safeLight = escapeHtml(lightText);
+  const safeTime = escapeHtml(timeStr);
+  const safeTopic = escapeHtml(topic);
+
+  if (meta.key === 'simulation') {
+    const waMsg =
+      `${meta.waHeader}\n` +
+      `Jenis Peringatan: ${labelStatus}\n` +
+      `Nilai Sensor Simulasi:\n` +
+      `- Jarak Ultrasonik: ${distText}\n` +
+      `- Sensor Air: ${airText}\n` +
+      `- Cahaya LDR: ${lightText}\n` +
+      `Waktu: ${timeStr} WIB\n\n` +
+      `_${SIM_DISCLAIMER}_`;
+
+    const tgMsg =
+      `${meta.tgHeader}\n` +
+      `Jenis Peringatan: <b>${safeStatus}</b>\n` +
+      `Nilai Sensor Simulasi:\n` +
+      `• Jarak Ultrasonik: <b>${safeDist}</b>\n` +
+      `• Sensor Air: <b>${safeAir}</b>\n` +
+      `• Cahaya LDR: <b>${safeLight}</b>\n` +
+      `Waktu: <b>${safeTime} WIB</b>\n\n` +
+      `<i>${escapeHtml(SIM_DISCLAIMER)}</i>`;
+
+    return { waMsg, tgMsg, meta };
+  }
+
+  if (meta.key === 'serial') {
+    const waMsg =
+      `${meta.waHeader}\n` +
+      `Jenis Bahaya Aktif: ${labelStatus}\n` +
+      `- Jarak Aktual: ${distText} (Batas EEPROM ≤ ${th.jarak} cm)\n` +
+      `- Sensor Air: ${airText} (Batas EEPROM > ${th.air} ADC)\n` +
+      `- Cahaya LDR: ${lightText} (Batas EEPROM > ${th.gelap} ADC)\n` +
+      `Waktu Deteksi: ${timeStr} WIB\n` +
+      `Status Perangkat: Terhubung langsung via kabel USB (${SERIAL_CONFIG.baudRate} baud)`;
+
+    const tgMsg =
+      `${meta.tgHeader}\n` +
+      `Jenis Bahaya Aktif: <b>${safeStatus}</b>\n` +
+      `• Jarak Aktual: <b>${safeDist}</b> (Batas EEPROM &le; ${th.jarak} cm)\n` +
+      `• Sensor Air: <b>${safeAir}</b> (Batas EEPROM &gt; ${th.air} ADC)\n` +
+      `• Cahaya LDR: <b>${safeLight}</b> (Batas EEPROM &gt; ${th.gelap} ADC)\n` +
+      `Waktu Deteksi: <b>${safeTime} WIB</b>\n` +
+      `Status Perangkat: Terhubung langsung via kabel USB (${SERIAL_CONFIG.baudRate} baud)`;
+
+    return { waMsg, tgMsg, meta };
+  }
+
+  // Mode MQTT (live monitoring via broker HiveMQ)
+  const waMsg =
+    `${meta.waHeader}\n` +
+    `Jenis Bahaya Aktif: ${labelStatus}\n` +
+    `- Jarak Ultrasonik: ${distText}\n` +
+    `- Sensor Air: ${airText}\n` +
+    `- Cahaya LDR: ${lightText}\n` +
+    `Topik MQTT: ${topic}\n` +
+    `Waktu Deteksi: ${timeStr} WIB\n\n` +
+    `Mohon segera periksa kondisi pengguna dan pastikan jalur di sekitarnya aman.`;
+
+  const tgMsg =
+    `${meta.tgHeader}\n` +
+    `Jenis Bahaya Aktif: <b>${safeStatus}</b>\n` +
+    `• Jarak Ultrasonik: <b>${safeDist}</b>\n` +
+    `• Sensor Air: <b>${safeAir}</b>\n` +
+    `• Cahaya LDR: <b>${safeLight}</b>\n` +
+    `Topik MQTT: <code>${safeTopic}</code>\n` +
+    `Waktu Deteksi: <b>${safeTime} WIB</b>\n\n` +
+    `Mohon segera periksa kondisi pengguna dan pastikan jalur di sekitarnya aman.`;
+
+  return { waMsg, tgMsg, meta };
+}
+
+/**
+ * Susun pesan Tes Kirim manual WhatsApp (Fonnte) & Telegram dengan label mode aktif.
+ */
+export function buildTestMessages({ mode, timeStr, thresholds, mqttTopic }) {
+  const meta = getModeLabelMeta(mode);
+  const th = resolveThresholds(thresholds);
+  const topic = (mqttTopic || '').trim() || MQTT_CONFIG.defaultTopic;
+  const nowStr = timeStr || new Date().toLocaleTimeString('id-ID', { hour12: false });
+  const footer = `${PRODUCT_INFO.team} — Pendidikan Teknologi Informasi, Universitas Lampung`;
+  const safeTime = escapeHtml(nowStr);
+  const safeFooter = escapeHtml(footer);
+  const safeTopic = escapeHtml(topic);
+
+  if (meta.key === 'simulation') {
+    const waMsg =
+      `${meta.waHeader}\n` +
+      `Status: Tes Koneksi Berhasil\n` +
+      `Mode Aktif: Mode Simulasi (Uji Coba Dashboard)\n` +
+      `Gateway: Fonnte WhatsApp API\n` +
+      `Waktu Tes: ${nowStr} WIB\n` +
+      `${footer}\n\n` +
+      `_${SIM_DISCLAIMER}_`;
+
+    const tgMsg =
+      `${meta.tgHeader}\n` +
+      `Status: <b>Tes Koneksi Berhasil</b>\n` +
+      `Mode Aktif: <b>Mode Simulasi (Uji Coba Dashboard)</b>\n` +
+      `Gateway: Telegram Bot API\n` +
+      `Waktu Tes: <b>${safeTime} WIB</b>\n` +
+      `${safeFooter}\n\n` +
+      `<i>${escapeHtml(SIM_DISCLAIMER)}</i>`;
+
+    return { waMsg, tgMsg, meta };
+  }
+
+  if (meta.key === 'serial') {
+    const waMsg =
+      `${meta.waHeader}\n` +
+      `Status: Tes Koneksi Berhasil\n` +
+      `Mode Aktif: USB Langsung (${SERIAL_CONFIG.baudRate} baud)\n` +
+      `Batas EEPROM Aktif: Jarak ≤ ${th.jarak} cm | Air > ${th.air} ADC | Gelap > ${th.gelap} ADC\n` +
+      `Status Perangkat: Terhubung langsung via kabel USB\n` +
+      `Gateway: Fonnte WhatsApp API\n` +
+      `Waktu Tes: ${nowStr} WIB\n` +
+      `${footer}`;
+
+    const tgMsg =
+      `${meta.tgHeader}\n` +
+      `Status: <b>Tes Koneksi Berhasil</b>\n` +
+      `Mode Aktif: <b>USB Langsung (${SERIAL_CONFIG.baudRate} baud)</b>\n` +
+      `Batas EEPROM Aktif: Jarak &le; ${th.jarak} cm | Air &gt; ${th.air} ADC | Gelap &gt; ${th.gelap} ADC\n` +
+      `Status Perangkat: Terhubung langsung via kabel USB\n` +
+      `Gateway: Telegram Bot API\n` +
+      `Waktu Tes: <b>${safeTime} WIB</b>\n` +
+      `${safeFooter}`;
+
+    return { waMsg, tgMsg, meta };
+  }
+
+  if (meta.key === 'mqtt') {
+    const waMsg =
+      `${meta.waHeader}\n` +
+      `Status: Tes Koneksi Berhasil\n` +
+      `Mode Aktif: Live Nirkabel via MQTT (HiveMQ)\n` +
+      `Topik MQTT: ${topic}\n` +
+      `Gateway: Fonnte WhatsApp API\n` +
+      `Waktu Tes: ${nowStr} WIB\n` +
+      `${footer}`;
+
+    const tgMsg =
+      `${meta.tgHeader}\n` +
+      `Status: <b>Tes Koneksi Berhasil</b>\n` +
+      `Mode Aktif: <b>Live Nirkabel via MQTT (HiveMQ)</b>\n` +
+      `Topik MQTT: <code>${safeTopic}</code>\n` +
+      `Gateway: Telegram Bot API\n` +
+      `Waktu Tes: <b>${safeTime} WIB</b>\n` +
+      `${safeFooter}`;
+
+    return { waMsg, tgMsg, meta };
+  }
+
+  const waMsg =
+    `${meta.waHeader}\n` +
+    `Status: Tes Koneksi Berhasil\n` +
+    `Mode Aktif: Belum Tersambung (Standby)\n` +
+    `Gateway: Fonnte WhatsApp API\n` +
+    `Waktu Tes: ${nowStr} WIB\n` +
+    `${footer}\n\n` +
+    `_Catatan: Sambungkan alat via USB, MQTT, atau jalankan Mode Simulasi agar label mode peringatan terbaca otomatis._`;
+
+  const tgMsg =
+    `${meta.tgHeader}\n` +
+    `Status: <b>Tes Koneksi Berhasil</b>\n` +
+    `Mode Aktif: <b>Belum Tersambung (Standby)</b>\n` +
+    `Gateway: Telegram Bot API\n` +
+    `Waktu Tes: <b>${safeTime} WIB</b>\n` +
+    `${safeFooter}\n\n` +
+    `<i>Catatan: Sambungkan alat via USB, MQTT, atau jalankan Mode Simulasi agar label mode peringatan terbaca otomatis.</i>`;
+
+  return { waMsg, tgMsg, meta };
+}
 
 export class NotificationGateway {
   constructor(callbacks = {}) {
     this.onStatus = callbacks.onStatus || (() => {});
+    this.getContext = callbacks.getContext || (() => ({}));
     this.lastNotifSent = 0;
 
     this.config = {
@@ -70,7 +360,10 @@ export class NotificationGateway {
     this.config.autoEnabled = Boolean(enabled);
   }
 
-  async sendWhatsAppFonnte(message, { tokenOverride, targetOverride, isManualTest = false } = {}) {
+  async sendWhatsAppFonnte(
+    message,
+    { tokenOverride, targetOverride, isManualTest = false, modeTag = '' } = {}
+  ) {
     const token = (tokenOverride ?? this.config.fonnteToken).trim();
     const target = (targetOverride ?? this.config.fonnteTarget).trim().replace(/\s+/g, '');
 
@@ -81,7 +374,8 @@ export class NotificationGateway {
       return false;
     }
 
-    this.onStatus('Mengirim pesan WhatsApp melalui Fonnte...', 'muted');
+    const tagPrefix = modeTag ? ` [${modeTag}]` : '';
+    this.onStatus(`Mengirim pesan WhatsApp${tagPrefix} melalui Fonnte...`, 'muted');
     try {
       const formData = new FormData();
       formData.append('target', target);
@@ -98,7 +392,7 @@ export class NotificationGateway {
       const nowStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
 
       if (data.status) {
-        this.onStatus(`Pesan WhatsApp berhasil terkirim via Fonnte (${nowStr} WIB).`, 'ok');
+        this.onStatus(`Pesan WhatsApp${tagPrefix} berhasil terkirim via Fonnte (${nowStr} WIB).`, 'ok');
         return true;
       }
 
@@ -113,7 +407,10 @@ export class NotificationGateway {
     }
   }
 
-  async sendTelegram(message, { tokenOverride, chatIdOverride, isManualTest = false } = {}) {
+  async sendTelegram(
+    message,
+    { tokenOverride, chatIdOverride, isManualTest = false, modeTag = '' } = {}
+  ) {
     const token = (tokenOverride ?? this.config.tgToken).trim();
     const chatId = (chatIdOverride ?? this.config.tgChatId).trim();
 
@@ -124,7 +421,8 @@ export class NotificationGateway {
       return false;
     }
 
-    this.onStatus('Mengirim pesan ke Telegram...', 'muted');
+    const tagPrefix = modeTag ? ` [${modeTag}]` : '';
+    this.onStatus(`Mengirim pesan${tagPrefix} ke Telegram...`, 'muted');
     try {
       const url = `https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`;
       const res = await fetch(url, {
@@ -141,7 +439,7 @@ export class NotificationGateway {
       const nowStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
 
       if (data.ok) {
-        this.onStatus(`Pesan berhasil terkirim ke Telegram (${nowStr} WIB).`, 'ok');
+        this.onStatus(`Pesan${tagPrefix} berhasil terkirim ke Telegram (${nowStr} WIB).`, 'ok');
         return true;
       }
 
@@ -156,39 +454,55 @@ export class NotificationGateway {
     }
   }
 
-  async testWhatsApp(tokenOverride, targetOverride) {
-    const productName = PRODUCT_INFO.name;
-    const msg =
-      `[TES KONEKSI ${productName.toUpperCase()} BERHASIL]\n` +
-      `Perangkat: ${productName}\n` +
-      `Gateway: Fonnte WhatsApp API\n` +
-      `Kelompok 3 — Pendidikan Teknologi Informasi, Universitas Lampung`;
+  async testWhatsApp(tokenOverride, targetOverride, contextOverride = {}) {
+    const liveCtx = this.getContext() || {};
+    const { waMsg, meta } = buildTestMessages({
+      mode: contextOverride.mode ?? liveCtx.mode,
+      thresholds: contextOverride.thresholds ?? liveCtx.thresholds,
+      mqttTopic: contextOverride.mqttTopic ?? liveCtx.mqttTopic,
+      timeStr: contextOverride.timeStr,
+    });
 
-    return this.sendWhatsAppFonnte(msg, {
+    return this.sendWhatsAppFonnte(waMsg, {
       tokenOverride,
       targetOverride,
       isManualTest: true,
+      modeTag: meta.shortTag,
     });
   }
 
-  async testTelegram(tokenOverride, chatIdOverride) {
-    const productName = PRODUCT_INFO.name;
-    const msg =
-      `<b>[TES KONEKSI ${productName.toUpperCase()} BERHASIL]</b>\n` +
-      `Perangkat: <b>${productName}</b>\n` +
-      `Kelompok 3 — Pendidikan Teknologi Informasi, Universitas Lampung`;
+  async testTelegram(tokenOverride, chatIdOverride, contextOverride = {}) {
+    const liveCtx = this.getContext() || {};
+    const { tgMsg, meta } = buildTestMessages({
+      mode: contextOverride.mode ?? liveCtx.mode,
+      thresholds: contextOverride.thresholds ?? liveCtx.thresholds,
+      mqttTopic: contextOverride.mqttTopic ?? liveCtx.mqttTopic,
+      timeStr: contextOverride.timeStr,
+    });
 
-    return this.sendTelegram(msg, {
+    return this.sendTelegram(tgMsg, {
       tokenOverride,
       chatIdOverride,
       isManualTest: true,
+      modeTag: meta.shortTag,
     });
   }
 
   /**
-   * Kirim notifikasi otomatis dengan proteksi cooldown anti-spam
+   * Kirim notifikasi otomatis dengan proteksi cooldown anti-spam & pembedaan format per mode.
    */
-  maybeSendAutoAlert({ stateKey, labelStatus, jarak, air, cahaya, timeStr, nowMs = Date.now() }) {
+  maybeSendAutoAlert({
+    stateKey,
+    labelStatus,
+    jarak,
+    air,
+    cahaya,
+    timeStr,
+    mode,
+    thresholds,
+    mqttTopic,
+    nowMs = Date.now(),
+  }) {
     if (!this.config.autoEnabled) return false;
     if (stateKey !== 'danger' && stateKey !== 'warn') return false;
 
@@ -197,29 +511,26 @@ export class NotificationGateway {
 
     this.lastNotifSent = nowMs;
 
-    const productName = PRODUCT_INFO.name;
+    const liveCtx = this.getContext() || {};
+    const { waMsg, tgMsg, meta } = buildAlertMessages({
+      mode: mode ?? liveCtx.mode,
+      labelStatus,
+      jarak,
+      air,
+      cahaya,
+      timeStr,
+      thresholds: thresholds ?? liveCtx.thresholds,
+      mqttTopic: mqttTopic ?? liveCtx.mqttTopic,
+    });
+
     const channel = this.config.channel;
 
     if (channel === 'wa' || channel === 'both') {
-      const waMsg =
-        `[PERINGATAN NAVIGASI — ${productName}]\n` +
-        `Status: ${labelStatus}\n` +
-        `- Jarak Ultrasonik: ${jarak} cm\n` +
-        `- Sensor Air: ${air}\n` +
-        `- Cahaya LDR: ${cahaya}\n` +
-        `Waktu: ${timeStr} WIB`;
-      this.sendWhatsAppFonnte(waMsg, { isManualTest: false });
+      this.sendWhatsAppFonnte(waMsg, { isManualTest: false, modeTag: meta.shortTag });
     }
 
     if (channel === 'tg' || channel === 'both') {
-      const tgMsg =
-        `<b>[PERINGATAN NAVIGASI — ${productName}]</b>\n` +
-        `Status: <b>${labelStatus}</b>\n` +
-        `Jarak Ultrasonik: <b>${jarak} cm</b>\n` +
-        `Sensor Air: <b>${air}</b>\n` +
-        `Cahaya LDR: <b>${cahaya}</b>\n` +
-        `Waktu: <b>${timeStr} WIB</b>`;
-      this.sendTelegram(tgMsg, { isManualTest: false });
+      this.sendTelegram(tgMsg, { isManualTest: false, modeTag: meta.shortTag });
     }
 
     return true;
