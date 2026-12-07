@@ -62,15 +62,15 @@ const appState = {
 };
 
 // ============================================================================
-// DEFERRED THREE.JS CONTROLLER (ZERO-BLOCKING FIRST PAINT & VIDEO GPU SYNC)
+// DEFERRED THREE.JS CONTROLLER (ZERO-BLOCKING FIRST PAINT & ANTI-STUCK SYNC)
 // ============================================================================
-function createDeferredTwinScene(hostEl, stageEl) {
+function createDeferredTwinScene(hostEl, stageEl, callbacks = {}) {
   let instance = null;
   let loadingPromise = null;
   let queuedTheme = storage.get(STORAGE_KEYS.uiTheme, 'dark') === 'light' ? 'light' : 'dark';
   let queuedAutoRotate = false;
-  let queuedPausedByVideo = false;
-  let queuedResetCamera = false;
+  let queuedFullscreenVideoActive = false;
+  let queuedFocusKey = null;
   const queuedState = {};
 
   const markStageReady = () => {
@@ -85,14 +85,20 @@ function createDeferredTwinScene(hostEl, stageEl) {
           immediate: true,
           initialTheme: queuedTheme,
           initialAutoRotate: queuedAutoRotate,
-          initialPausedByVideo: queuedPausedByVideo,
+          initialFullscreenVideoActive: queuedFullscreenVideoActive,
           initialState: queuedState,
-          onReady: markStageReady,
+          onReady: () => {
+            markStageReady();
+            if (queuedFocusKey) {
+              const pending = queuedFocusKey;
+              queuedFocusKey = null;
+              instance?.setFocusPreset(pending);
+            }
+          },
+          onVisibilityChange: callbacks.onVisibilityChange,
+          onUserInteract: callbacks.onUserInteract,
+          onFocusChange: callbacks.onFocusChange,
         });
-        if (queuedResetCamera) {
-          queuedResetCamera = false;
-          instance.resetCamera();
-        }
         return instance;
       })
       .catch((err) => {
@@ -112,6 +118,20 @@ function createDeferredTwinScene(hostEl, stageEl) {
     return loadingPromise;
   };
 
+  // Jika user langsung menyentuh stage sebelum idle mount selesai, langsung muat & bangunkan 3D
+  hostEl?.addEventListener(
+    'pointerdown',
+    () => {
+      callbacks.onUserInteract?.();
+      if (!instance) {
+        mountNow();
+      } else {
+        instance.wakeUp();
+      }
+    },
+    { passive: true }
+  );
+
   const scheduleMount = () => {
     if (!hostEl) return;
     // Biarkan Hero + navbar + teks selesai first paint terlebih dahulu baru muat Three.js
@@ -119,16 +139,16 @@ function createDeferredTwinScene(hostEl, stageEl) {
       window.requestAnimationFrame(() => {
         window.setTimeout(() => {
           const trigger = () => {
-            if (!queuedPausedByVideo) {
+            if (!queuedFullscreenVideoActive) {
               mountNow();
             }
           };
           if (typeof window.requestIdleCallback === 'function') {
-            window.requestIdleCallback(trigger, { timeout: 400 });
+            window.requestIdleCallback(trigger, { timeout: 360 });
           } else {
             trigger();
           }
-        }, 120);
+        }, 100);
       });
     });
   };
@@ -143,13 +163,36 @@ function createDeferredTwinScene(hostEl, stageEl) {
       Object.assign(queuedState, nextState);
       instance?.updateState(nextState);
     },
-    setPausedByVideo(paused) {
-      queuedPausedByVideo = Boolean(paused);
+    setFullscreenVideoActive(active) {
+      queuedFullscreenVideoActive = Boolean(active);
       if (instance) {
-        instance.setPausedByVideo(queuedPausedByVideo);
-      } else if (!queuedPausedByVideo && !loadingPromise) {
+        instance.setFullscreenVideoActive(queuedFullscreenVideoActive);
+      } else if (!queuedFullscreenVideoActive && !loadingPromise) {
         mountNow();
       }
+    },
+    syncRenderLoop(forceInstantRender = false) {
+      if (instance) {
+        instance.syncRenderLoop(forceInstantRender);
+      } else if (!queuedFullscreenVideoActive && !loadingPromise) {
+        mountNow();
+      }
+    },
+    wakeUp() {
+      if (instance) {
+        instance.wakeUp();
+      } else if (!queuedFullscreenVideoActive && !loadingPromise) {
+        mountNow();
+      }
+    },
+    setFocusPreset(focusKey) {
+      if (instance && instance.ready) {
+        return instance.setFocusPreset(focusKey);
+      }
+      queuedFocusKey = focusKey;
+      callbacks.onFocusChange?.(focusKey);
+      mountNow();
+      return focusKey;
     },
     toggleAutoRotate() {
       if (instance) {
@@ -161,15 +204,10 @@ function createDeferredTwinScene(hostEl, stageEl) {
       return queuedAutoRotate;
     },
     resetCamera() {
-      if (instance) {
-        instance.resetCamera();
-      } else {
-        queuedResetCamera = true;
-        mountNow();
-      }
+      this.setFocusPreset('full');
     },
-    isPausedByVideo() {
-      return instance ? instance.isPausedByVideo : queuedPausedByVideo;
+    isFullscreenVideoActive() {
+      return instance ? instance.isFullscreenVideoActive : queuedFullscreenVideoActive;
     },
     isMounted() {
       return Boolean(instance && instance.ready);
@@ -177,11 +215,31 @@ function createDeferredTwinScene(hostEl, stageEl) {
   };
 }
 
+let introVideoCtrl = null;
+
+function syncFocusButtonsUI(activeKey) {
+  document.querySelectorAll('.stage-focus-btn[data-cam-focus]').forEach((btn) => {
+    const isActive = activeKey !== null && btn.dataset.camFocus === activeKey;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+}
+
 // ============================================================================
 // INISIALISASI MODUL INTI
 // ============================================================================
 const chart = new TelemetryChart(el('liveChart'), { maxPoints: 48 });
-const twinScene = createDeferredTwinScene(el('twinCanvasHost'), el('heroStage'));
+const twinScene = createDeferredTwinScene(el('twinCanvasHost'), el('heroStage'), {
+  onVisibilityChange: (isVisible, ratio) => {
+    introVideoCtrl?.handle3DVisibilityChange(isVisible, ratio);
+  },
+  onUserInteract: () => {
+    introVideoCtrl?.pauseInlineFor3D();
+  },
+  onFocusChange: (focusKey) => {
+    syncFocusButtonsUI(focusKey);
+  },
+});
 const numberAnimator = new SmoothNumberAnimator(300);
 const segmentedIndicator = new SegmentedIndicator(el('hubSegmented'));
 const navScrollSpy = new NavbarScrollSpy(el('mainNavLinks'), {
@@ -269,7 +327,10 @@ function applyUiTheme(theme, animate = false, { persist = true } = {}) {
     if (animate) {
       btn.classList.remove('is-switching');
       window.requestAnimationFrame(() => btn.classList.add('is-switching'));
-      btn.addEventListener('animationend', () => btn.classList.remove('is-switching'), { once: true });
+      if (btn.dataset.animBound !== '1') {
+        btn.dataset.animBound = '1';
+        btn.addEventListener('animationend', () => btn.classList.remove('is-switching'));
+      }
     }
   }
 
@@ -348,109 +409,535 @@ function navigateToTarget(targetId, optionalHubTab = null, navKey = null) {
 }
 
 // ============================================================================
-// VIDEO PENGENALAN PRODUK (ZERO-LAG PRELOAD + KOORDINASI GPU 3D OTOMATIS)
+// VIDEO PENGENALAN PRODUK (FULLSCREEN PAUSED DARI HERO + SCROLL AUTOPLAY MUTED)
 // ============================================================================
-function startIntroVideoPlayback() {
-  const video = el('introVideo');
-  const overlay = el('videoPlayOverlay');
-  if (!video) return;
-
-  if (video.ended) {
-    video.currentTime = 0;
-  }
-  video.controls = true;
-  video.muted = false;
-  overlay?.classList.add('is-hidden');
-
-  const playPromise = video.play();
-  if (playPromise && typeof playPromise.catch === 'function') {
-    playPromise.catch(() => {
-      // Fallback bila browser memblokir playback bersuara tanpa interaksi langsung
-      video.controls = false;
-      overlay?.classList.remove('is-hidden');
-    });
-  }
+function getNativeFullscreenElement() {
+  return (
+    document.fullscreenElement ||
+    document.webkitFullscreenElement ||
+    document.msFullscreenElement ||
+    null
+  );
 }
 
 function initIntroVideoShowcase() {
+  const section = el('pengenalan');
+  const card = el('videoShowcaseCard');
+  const frame = el('videoStageFrame');
   const video = el('introVideo');
   const overlay = el('videoPlayOverlay');
   const playBtn = el('btnPlayIntroVideo');
   const playCaption = el('videoPlayCaption');
-  const card = el('videoShowcaseCard');
-  const specPill = el('videoSpecPill');
-  const specLabel = el('videoSpecLabel');
-  const gpuHint = el('videoGpuHint');
   const heroWatchBtn = el('btnHeroWatchIntro');
+  const closeFsBtn = el('btnCloseVideoFs');
+  const unmutePill = el('btnVideoUnmute');
+  const muteToggleBtn = el('btnVideoMuteToggle');
+  const iconVolMuted = el('iconVideoVolMuted');
+  const iconVolOn = el('iconVideoVolOn');
+  const lblMuteToggle = el('lblVideoMuteToggle');
+  const openFsBtn = el('btnVideoOpenFs');
+  const fsModal = el('videoFsModal');
+  const fsModalSlot = el('videoFsModalSlot');
 
-  if (!video) return;
+  if (!video || !frame) return null;
 
-  // Sembunyikan kontrol bawaan hanya saat overlay tombol Play kustom masih tampil (zero overlap di poster)
+  const origParent = frame.parentNode;
+  const origNextSibling = frame.nextSibling;
+
+  let isNativeFs = false;
+  let isModalFs = false;
+  let isOpeningFs = false;
+  let isProgrammaticPause = false;
+  let userManuallyPausedInView = false;
+  let suppressAutoplayUntil = 0;
+  let autoplayRetryTimerId = null;
+  let heroVisibilityRatio = 1;
+  let videoVisibilityRatio = 0;
+  let isVideoCardInView = false;
+  let savedScrollY = 0;
+  let previousFocusEl = null;
+
+  const clearAutoplayRetry = () => {
+    if (autoplayRetryTimerId !== null) {
+      window.clearTimeout(autoplayRetryTimerId);
+      autoplayRetryTimerId = null;
+    }
+  };
+
+  const isFullscreenActive = () => isNativeFs || isModalFs || isOpeningFs;
+
+  // Sembunyikan kontrol bawaan saat overlay tombol Play kustom masih tampil (zero overlap di poster)
   video.controls = false;
+
+  const restoreFrameToCard = () => {
+    if (!origParent || frame.parentNode === origParent) return;
+    if (origNextSibling && origNextSibling.parentNode === origParent) {
+      origParent.insertBefore(frame, origNextSibling);
+    } else {
+      origParent.prepend(frame);
+    }
+  };
+
+  const syncAudioUI = () => {
+    const isMuted = Boolean(video.muted || video.volume === 0);
+    const isPlayingNow = !video.paused && !video.ended;
+
+    if (unmutePill) {
+      unmutePill.classList.toggle('is-visible', isPlayingNow && isMuted);
+    }
+    if (iconVolMuted) iconVolMuted.style.display = isMuted ? 'block' : 'none';
+    if (iconVolOn) iconVolOn.style.display = isMuted ? 'none' : 'block';
+    if (lblMuteToggle) lblMuteToggle.textContent = isMuted ? 'Aktifkan Suara' : 'Suara Aktif';
+    if (muteToggleBtn) {
+      muteToggleBtn.classList.toggle('is-muted', isMuted);
+      muteToggleBtn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
+    }
+  };
+
+  const showPlayOverlay = (captionText = 'Putar Video Pengenalan') => {
+    video.controls = false;
+    if (playCaption) playCaption.textContent = captionText;
+    overlay?.classList.remove('is-hidden');
+  };
 
   const setPlayingVisual = (isPlaying, { isEnded = false, isError = false } = {}) => {
     document.body.classList.toggle('video-playing', isPlaying);
     card?.classList.toggle('is-playing', isPlaying);
-    specPill?.classList.toggle('is-playing', isPlaying);
-    twinScene.setPausedByVideo(isPlaying);
-
-    if (specLabel) {
-      specLabel.textContent = isPlaying
-        ? 'Sedang Diputar • 60 FPS'
-        : 'Pengenalan Alat & Dashboard • 60 FPS';
-    }
-
-    if (gpuHint) {
-      if (isError) {
-        gpuHint.textContent = 'Gagal memuat video · Coba klik putar kembali';
-      } else if (isPlaying) {
-        gpuHint.textContent = 'Memutar 60 FPS · Render 3D dijeda otomatis';
-      } else if (isEnded) {
-        gpuHint.textContent = 'Selesai diputar · Render 3D siap aktif';
-      } else {
-        gpuHint.textContent = 'Dijeda · Render 3D siap aktif di viewport';
-      }
-    }
 
     if (isPlaying) {
       video.controls = true;
       overlay?.classList.add('is-hidden');
-    } else if (isEnded || isError) {
-      video.controls = false;
-      if (playCaption) {
-        playCaption.textContent = isEnded ? 'Putar Ulang Pengenalan' : 'Putar Video Pengenalan';
-      }
-      overlay?.classList.remove('is-hidden');
+    } else if (isEnded) {
+      showPlayOverlay('Putar Ulang Pengenalan');
+    } else if (isError) {
+      showPlayOverlay('Gagal Memuat · Coba Lagi');
+    }
+
+    syncAudioUI();
+  };
+
+  const pauseProgrammatically = ({ revealOverlay = false, caption = '' } = {}) => {
+    if (!video.paused) {
+      isProgrammaticPause = true;
+      video.pause();
+    }
+    setPlayingVisual(false, { isEnded: video.ended });
+    if (revealOverlay) {
+      const label =
+        caption ||
+        (video.ended
+          ? 'Putar Ulang Pengenalan'
+          : video.currentTime > 0.25
+          ? 'Lanjutkan Video'
+          : 'Putar Video Pengenalan');
+      showPlayOverlay(label);
     }
   };
 
+  const startPlayback = ({ muted = false } = {}) => {
+    if (video.preload === 'none') {
+      video.preload = 'auto';
+    }
+    if (video.ended) {
+      video.currentTime = 0;
+    }
+    video.muted = Boolean(muted);
+    if (!video.muted && video.volume === 0) {
+      video.volume = 1;
+    }
+    video.controls = true;
+    overlay?.classList.add('is-hidden');
+    syncAudioUI();
+
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        showPlayOverlay('Putar Video Pengenalan');
+        setPlayingVisual(false);
+      });
+    }
+  };
+
+  const maybeAutoplayOnScroll = () => {
+    clearAutoplayRetry();
+    if (
+      isFullscreenActive() ||
+      document.hidden ||
+      userManuallyPausedInView ||
+      !video.paused ||
+      video.ended
+    ) {
+      return;
+    }
+    if (!isVideoCardInView || videoVisibilityRatio < 0.40) return;
+    // Jangan mulai autoplay bila panggung 3D masih mendominasi layar
+    if (heroVisibilityRatio > videoVisibilityRatio && heroVisibilityRatio >= 0.42) return;
+
+    const remaining = suppressAutoplayUntil - performance.now();
+    if (remaining > 0) {
+      autoplayRetryTimerId = window.setTimeout(() => {
+        autoplayRetryTimerId = null;
+        maybeAutoplayOnScroll();
+      }, remaining + 30);
+      return;
+    }
+
+    startPlayback({ muted: true });
+  };
+
+  const openModalFallback = () => {
+    if (!fsModal || !fsModalSlot) {
+      isOpeningFs = false;
+      twinScene.setFullscreenVideoActive(false);
+      document.body.classList.remove('video-fullscreen-active');
+      section?.classList.remove('is-fs-host');
+      frame.classList.remove('is-fullscreen');
+      return;
+    }
+    isNativeFs = false;
+    isModalFs = true;
+    isOpeningFs = false;
+
+    fsModalSlot.appendChild(frame);
+    frame.classList.add('is-fullscreen', 'is-modal-fs');
+    fsModal.classList.add('open');
+    fsModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('video-fs-scroll-lock');
+
+    window.requestAnimationFrame(() => {
+      if (video.paused && playBtn && !overlay?.classList.contains('is-hidden')) {
+        playBtn.focus({ preventScroll: true });
+      } else {
+        closeFsBtn?.focus({ preventScroll: true });
+      }
+    });
+  };
+
+  const finishExitFullscreen = () => {
+    const wasActive = isNativeFs || isModalFs || isOpeningFs || frame.classList.contains('is-fullscreen');
+    if (!wasActive) return;
+
+    isOpeningFs = false;
+    isNativeFs = false;
+    clearAutoplayRetry();
+    suppressAutoplayUntil = performance.now() + 360;
+
+    // Pastikan video otomatis di-pause saat keluar dari mode fullscreen
+    pauseProgrammatically({
+      revealOverlay: true,
+      caption: video.ended
+        ? 'Putar Ulang Pengenalan'
+        : video.currentTime > 0.25
+        ? 'Lanjutkan Video'
+        : 'Putar Video Pengenalan',
+    });
+
+    if (isModalFs) {
+      isModalFs = false;
+      fsModal?.classList.remove('open');
+      fsModal?.setAttribute('aria-hidden', 'true');
+      frame.classList.remove('is-modal-fs');
+      document.body.classList.remove('video-fs-scroll-lock');
+    }
+    restoreFrameToCard();
+
+    frame.classList.remove('is-fullscreen');
+    section?.classList.remove('is-fs-host');
+    document.body.classList.remove('video-fullscreen-active');
+
+    // Kembalikan posisi scroll & fokus tanpa merusak layout maupun kanvas 3D
+    const restoreScrollAndFocus = () => {
+      if (Math.abs(window.scrollY - savedScrollY) > 4) {
+        window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+      }
+      if (previousFocusEl && document.contains(previousFocusEl)) {
+        try {
+          previousFocusEl.focus({ preventScroll: true });
+        } catch {
+          // Abaikan jika elemen tidak lagi fokusabel
+        }
+      }
+    };
+
+    restoreScrollAndFocus();
+    twinScene.setFullscreenVideoActive(false);
+
+    window.requestAnimationFrame(() => {
+      restoreScrollAndFocus();
+      twinScene.wakeUp();
+    });
+    window.setTimeout(() => {
+      twinScene.wakeUp();
+    }, 150);
+  };
+
+  const closeFullscreen = () => {
+    const activeFs = getNativeFullscreenElement();
+    if (activeFs) {
+      const exitFn =
+        document.exitFullscreen ||
+        document.webkitExitFullscreen ||
+        document.msExitFullscreen;
+      if (typeof exitFn === 'function') {
+        try {
+          const maybePromise = exitFn.call(document);
+          if (maybePromise && typeof maybePromise.catch === 'function') {
+            maybePromise.catch(() => finishExitFullscreen());
+          }
+          return;
+        } catch {
+          finishExitFullscreen();
+          return;
+        }
+      }
+    }
+    if (isModalFs || isOpeningFs || frame.classList.contains('is-fullscreen')) {
+      finishExitFullscreen();
+    }
+  };
+
+  /**
+   * Buka video ke mode Fullscreen (native Fullscreen API + fallback modal Liquid Glass).
+   * Saat forcePaused = true (tombol "Tonton Pengenalan" di Hero), video TIDAK langsung diputar.
+   */
+  const openFullscreen = async ({ forcePaused = true } = {}) => {
+    if (isFullscreenActive()) return;
+
+    savedScrollY = window.scrollY;
+    previousFocusEl =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    isOpeningFs = true;
+    clearAutoplayRetry();
+    suppressAutoplayUntil = performance.now() + 500;
+
+    // Jeda render 3D hanya selama mode fullscreen video aktif
+    twinScene.setFullscreenVideoActive(true);
+
+    // Pastikan section tidak terlewat oleh content-visibility: auto atau opacity 0
+    section?.classList.add('is-visible', 'is-fs-host');
+    document.body.classList.add('video-fullscreen-active');
+    frame.classList.add('is-fullscreen');
+
+    if (forcePaused) {
+      // JANGAN panggil play(): tampilkan dalam keadaan paused di poster/frame awal + tombol Play jelas
+      video.muted = false;
+      if (video.readyState > 0 && video.currentTime > 0) {
+        try {
+          video.currentTime = 0;
+        } catch {
+          // Abaikan jika stream belum seekable
+        }
+      }
+      pauseProgrammatically({ revealOverlay: true, caption: 'Putar Video Pengenalan' });
+    } else if (video.paused) {
+      showPlayOverlay(video.ended ? 'Putar Ulang Pengenalan' : 'Putar Video Pengenalan');
+    }
+
+    const requestFn =
+      frame.requestFullscreen ||
+      frame.webkitRequestFullscreen ||
+      frame.msRequestFullscreen;
+    const nativeAllowed =
+      document.fullscreenEnabled !== false &&
+      document.webkitFullscreenEnabled !== false;
+
+    if (typeof requestFn !== 'function' || !nativeAllowed) {
+      openModalFallback();
+      return;
+    }
+
+    try {
+      const res = requestFn.call(frame);
+      if (res && typeof res.then === 'function') {
+        // Race terhadap timeout 260ms agar fallback modal Liquid Glass tetap muncul
+        // bila webview/browser tidak pernah me-resolve promise requestFullscreen()
+        await Promise.race([
+          res,
+          new Promise((resolve) => window.setTimeout(resolve, 260)),
+        ]);
+      } else {
+        await new Promise((resolve) => window.setTimeout(resolve, 120));
+      }
+      if (!isOpeningFs) return;
+
+      const fsEl = getNativeFullscreenElement();
+      if (fsEl === frame || fsEl === video) {
+        isNativeFs = true;
+        isOpeningFs = false;
+        window.requestAnimationFrame(() => {
+          if (video.paused && playBtn && !overlay?.classList.contains('is-hidden')) {
+            playBtn.focus({ preventScroll: true });
+          }
+        });
+      } else {
+        openModalFallback();
+      }
+    } catch {
+      if (isOpeningFs) openModalFallback();
+    }
+  };
+
+  // Sinkronisasi native fullscreenchange (termasuk tombol Esc bawaan browser)
+  const onNativeFsChange = () => {
+    const fsEl = getNativeFullscreenElement();
+    if (fsEl === frame || fsEl === video) {
+      // Jika fallback modal sempat terbuka sebelum event native datang, tutup wrapper modal dengan rapi
+      if (isModalFs) {
+        isModalFs = false;
+        fsModal?.classList.remove('open');
+        fsModal?.setAttribute('aria-hidden', 'true');
+        frame.classList.remove('is-modal-fs');
+        document.body.classList.remove('video-fs-scroll-lock');
+      }
+      isNativeFs = true;
+      isOpeningFs = false;
+      frame.classList.add('is-fullscreen');
+      document.body.classList.add('video-fullscreen-active');
+      twinScene.setFullscreenVideoActive(true);
+    } else if (isNativeFs && !isModalFs) {
+      finishExitFullscreen();
+    }
+  };
+  document.addEventListener('fullscreenchange', onNativeFsChange);
+  document.addEventListener('webkitfullscreenchange', onNativeFsChange);
+
+  // Event tombol Hero "Tonton Pengenalan": langsung buka Fullscreen dalam keadaan PAUSED
+  heroWatchBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    openFullscreen({ forcePaused: true });
+  });
+
+  // Tombol "Layar Penuh" di footer kartu video
+  openFsBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    openFullscreen({ forcePaused: false });
+  });
+
+  // Tombol Tutup Fullscreen & klik backdrop modal fallback
+  closeFsBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeFullscreen();
+  });
+
+  fsModal?.addEventListener('click', (e) => {
+    if (e.target === fsModal || e.target === fsModalSlot) {
+      closeFullscreen();
+    }
+  });
+
+  // Klik overlay atau tombol Play: mulai putar BERSUARA atas pilihan user
   overlay?.addEventListener('click', (e) => {
     e.preventDefault();
-    startIntroVideoPlayback();
+    userManuallyPausedInView = false;
+    startPlayback({ muted: false });
   });
 
   playBtn?.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    startIntroVideoPlayback();
+    userManuallyPausedInView = false;
+    startPlayback({ muted: false });
   });
 
-  heroWatchBtn?.addEventListener('click', () => {
-    navigateToTarget('pengenalan', null, 'pengenalan');
-    startIntroVideoPlayback();
+  // Kontrol cepat Unmute / Toggle Suara
+  unmutePill?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    video.muted = false;
+    if (video.volume === 0) video.volume = 1;
+    syncAudioUI();
   });
 
+  muteToggleBtn?.addEventListener('click', () => {
+    const nextMuted = !video.muted;
+    video.muted = nextMuted;
+    if (!nextMuted && video.volume === 0) video.volume = 1;
+    syncAudioUI();
+  });
+
+  video.addEventListener('volumechange', syncAudioUI);
   video.addEventListener('play', () => setPlayingVisual(true));
   video.addEventListener('playing', () => setPlayingVisual(true));
   video.addEventListener('pause', () => {
-    if (!video.ended) setPlayingVisual(false);
+    if (isProgrammaticPause) {
+      isProgrammaticPause = false;
+    } else if (!video.ended) {
+      userManuallyPausedInView = true;
+    }
+    if (!video.ended) {
+      setPlayingVisual(false);
+    }
   });
   video.addEventListener('ended', () => {
+    userManuallyPausedInView = false;
     setPlayingVisual(false, { isEnded: true });
   });
   video.addEventListener('error', () => {
     setPlayingVisual(false, { isError: true });
   });
+
+  // Jeda otomatis jika tab browser tidak aktif
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !video.paused) {
+      pauseProgrammatically({ revealOverlay: false });
+    }
+  });
+
+  // IntersectionObserver untuk scroll manual ke section #pengenalan:
+  // Autoplay muted saat masuk viewport, otomatis pause saat keluar viewport
+  if (typeof IntersectionObserver !== 'undefined' && (card || section)) {
+    const videoObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+
+        isVideoCardInView = Boolean(entry.isIntersecting);
+        videoVisibilityRatio = isVideoCardInView ? entry.intersectionRatio || 0 : 0;
+
+        if (isFullscreenActive()) return;
+
+        if (isVideoCardInView && videoVisibilityRatio >= 0.40) {
+          maybeAutoplayOnScroll();
+        } else if (!isVideoCardInView || videoVisibilityRatio < 0.14) {
+          clearAutoplayRetry();
+          userManuallyPausedInView = false;
+          if (!video.paused) {
+            pauseProgrammatically({ revealOverlay: false });
+          }
+          twinScene.syncRenderLoop(false);
+        }
+      },
+      { threshold: [0, 0.14, 0.3, 0.45, 0.65, 0.85] }
+    );
+    videoObserver.observe(card || section);
+  }
+
+  syncAudioUI();
+
+  return {
+    isModalFullscreen: () => isModalFs,
+    isFullscreenActive,
+    closeFullscreen,
+    pauseInlineFor3D: () => {
+      if (!isFullscreenActive() && !video.paused) {
+        pauseProgrammatically({ revealOverlay: false });
+      }
+    },
+    handle3DVisibilityChange: (isVisible, ratio) => {
+      heroVisibilityRatio = isVisible ? ratio : 0;
+      if (isFullscreenActive()) return;
+
+      // Begitu user scroll kembali ke atas ke area 3D, otomatis hentikan video inline agar nol konflik GPU
+      if (isVisible && ratio >= 0.42 && ratio > videoVisibilityRatio && !video.paused) {
+        clearAutoplayRetry();
+        pauseProgrammatically({ revealOverlay: false });
+      } else if (isVideoCardInView && videoVisibilityRatio >= 0.40) {
+        // Jika rasio 3D baru saja turun setelah video masuk layar, izinkan autoplay muted langsung berjalan
+        maybeAutoplayOnScroll();
+      }
+    },
+  };
 }
 
 // ============================================================================
@@ -934,7 +1421,10 @@ function setCalmBadge(id, text, cls) {
   window.requestAnimationFrame(() => {
     b.classList.add('is-pop');
   });
-  b.addEventListener('animationend', () => b.classList.remove('is-pop'), { once: true });
+  if (b.dataset.animBound !== '1') {
+    b.dataset.animBound = '1';
+    b.addEventListener('animationend', () => b.classList.remove('is-pop'));
+  }
 }
 
 // ============================================================================
@@ -1414,6 +1904,11 @@ function bindEvents() {
   });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (introVideoCtrl?.isModalFullscreen()) {
+        e.preventDefault();
+        introVideoCtrl.closeFullscreen();
+        return;
+      }
       closeConnectionModal();
       teamSection.closeModal();
       setMobileNavOpen(false);
@@ -1509,9 +2004,21 @@ function bindEvents() {
     });
   });
 
-  // Kontrol Kamera 3D Stage
-  el('btnTwinResetCam')?.addEventListener('click', () => twinScene.resetCamera());
+  // Kontrol Kamera & Fokus Cepat 3D Stage (Penuh, Ultrasonik, Sensor Air, LED & LDR)
+  document.querySelectorAll('.stage-focus-btn[data-cam-focus]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.camFocus || 'full';
+      introVideoCtrl?.pauseInlineFor3D();
+      twinScene.setFocusPreset(key);
+    });
+  });
+
+  el('btnTwinResetCam')?.addEventListener('click', () => {
+    introVideoCtrl?.pauseInlineFor3D();
+    twinScene.resetCamera();
+  });
   el('btnTwinAutoRotate')?.addEventListener('click', () => {
+    introVideoCtrl?.pauseInlineFor3D();
     const active = twinScene.toggleAutoRotate();
     el('btnTwinAutoRotate').classList.toggle('active', active);
   });
@@ -1771,7 +2278,7 @@ function hydrateSavedConfig() {
   );
   renderLogTable();
 
-  initIntroVideoShowcase();
+  introVideoCtrl = initIntroVideoShowcase();
   initHeroChoreoCleanup();
   initGlassSheen();
   initMagneticButtons();

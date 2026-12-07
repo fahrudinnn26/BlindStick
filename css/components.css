@@ -34,6 +34,8 @@
 .modal-close-btn:focus-visible,
 .stage-ctrl-btn:focus-visible,
 .video-play-btn:focus-visible,
+.video-fs-close-btn:focus-visible,
+.video-unmute-pill:focus-visible,
 .team-card:focus-visible,
 .ios-switch input:focus-visible + .ios-switch-track {
   outline: none;
@@ -291,6 +293,8 @@
 
 .hero-stage.is-3d-ready .stage-loading-hint {
   opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .stage-canvas-host {
@@ -299,6 +303,7 @@
   z-index: 3;
   width: 100%;
   height: 100%;
+  pointer-events: auto;
   cursor: grab;
 }
 
@@ -415,22 +420,65 @@
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   padding: 4px;
   border-radius: var(--radius-pill);
+  max-width: 100%;
+}
+
+.stage-focus-group {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.stage-focus-group::-webkit-scrollbar {
+  display: none;
 }
 
 .stage-ctrl-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 6px 11px;
   border-radius: var(--radius-pill);
   border: none;
   background: transparent;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
+}
+
+.stage-focus-btn {
+  padding: 6px 10.5px;
+}
+
+.focus-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.focus-dot-sky {
+  background: var(--sem-sky);
+  box-shadow: 0 0 8px var(--sem-sky-glow);
+}
+
+.focus-dot-water {
+  background: #38BDF8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+}
+
+.focus-dot-amber {
+  background: var(--sem-amber);
+  box-shadow: 0 0 8px var(--sem-amber-glow);
+}
+
+.stage-ctrl-btn.active .focus-dot {
+  box-shadow: none;
 }
 
 .stage-ctrl-btn svg {
@@ -442,6 +490,7 @@
 .stage-ctrl-btn.active {
   background: var(--cta-bg);
   color: var(--cta-text);
+  font-weight: 600;
 }
 
 .hero-stage.stage-night .stage-ctrl-btn.active {
@@ -462,40 +511,9 @@
 /* --------------------------------------------------------------------------
    Video Pengenalan Produk & Dashboard — Apple Showcase Liquid Glass Frame
    -------------------------------------------------------------------------- */
-.video-spec-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: var(--radius-pill);
-  font-size: 0.77rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  transition:
-    background-color 260ms var(--ease-apple),
-    border-color 260ms var(--ease-apple),
-    color 260ms var(--ease-apple);
-}
-
-.video-spec-pill.is-playing {
-  background: var(--sem-sky-soft);
-  border-color: var(--sem-sky-border);
-  color: var(--sem-sky-text);
-}
-
-.video-spec-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--sem-sky);
-  box-shadow: 0 0 10px var(--sem-sky-glow);
-  flex-shrink: 0;
-}
-
-.video-spec-pill.is-playing .video-spec-dot {
-  background: var(--sem-emerald);
-  box-shadow: 0 0 10px var(--sem-emerald-glow);
+#pengenalan.is-fs-host {
+  content-visibility: visible !important;
+  contain: none !important;
 }
 
 .video-showcase-card {
@@ -523,7 +541,7 @@
   aspect-ratio: 16 / 9;
   border-radius: 20px;
   overflow: hidden;
-  background: #09090B;
+  background: #07080B;
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   isolation: isolate;
@@ -536,12 +554,196 @@
     0 12px 28px -12px rgba(20, 20, 22, 0.20);
 }
 
+/* Native Fullscreen styling */
+.video-stage-frame:fullscreen,
+.video-stage-frame:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  border: none;
+  background: #040507;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-stage-frame:fullscreen .intro-video-el,
+.video-stage-frame:-webkit-full-screen .intro-video-el,
+.video-stage-frame.is-modal-fs .intro-video-el {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  background: #040507;
+}
+
+/* Liquid Glass Fallback Fullscreen Modal (jika browser memblokir native Fullscreen API) */
+body.video-fs-scroll-lock {
+  overflow: hidden;
+}
+
+.video-fs-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 2.6vw, 28px);
+  background: rgba(5, 6, 10, 0.88);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 280ms var(--ease-apple),
+    visibility 280ms var(--ease-apple);
+}
+
+.video-fs-modal.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+}
+
+.video-fs-modal-slot {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(0.96);
+  transition: transform 340ms var(--ease-apple);
+}
+
+.video-fs-modal.open .video-fs-modal-slot {
+  transform: scale(1);
+}
+
+.video-stage-frame.is-modal-fs {
+  width: min(96vw, calc(90vh * 16 / 9));
+  max-height: 90vh;
+  aspect-ratio: 16 / 9;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 36px 96px rgba(0, 0, 0, 0.78);
+}
+
+/* Tombol Tutup Fullscreen Liquid Glass (hanya muncul saat fullscreen aktif) */
+.video-fs-close-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 8;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(14, 15, 20, 0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  color: #FAFAFA;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 26px rgba(0, 0, 0, 0.44);
+  transition:
+    background-color 200ms var(--ease-apple),
+    border-color 200ms var(--ease-apple),
+    transform 220ms var(--ease-apple);
+}
+
+.video-fs-close-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.video-fs-close-btn:hover {
+  background: rgba(28, 30, 38, 0.88);
+  border-color: rgba(255, 255, 255, 0.44);
+  transform: scale(1.03);
+}
+
+.video-fs-close-btn:active {
+  transform: scale(0.96);
+}
+
+.video-stage-frame.is-fullscreen .video-fs-close-btn,
+.video-stage-frame:fullscreen .video-fs-close-btn,
+.video-stage-frame:-webkit-full-screen .video-fs-close-btn {
+  display: inline-flex;
+}
+
+/* Tombol Cepat Unmute (tampil saat autoplay scroll dalam keadaan mute) */
+.video-unmute-pill {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(14, 15, 20, 0.74);
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  color: #FAFAFA;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 10px 26px rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, -6px, 0);
+  transition:
+    opacity 260ms var(--ease-apple),
+    transform 300ms var(--ease-apple),
+    visibility 260ms var(--ease-apple),
+    background-color 200ms var(--ease-apple),
+    border-color 200ms var(--ease-apple);
+}
+
+.video-unmute-pill.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+}
+
+.video-unmute-pill:hover {
+  background: rgba(14, 165, 233, 0.34);
+  border-color: rgba(56, 189, 248, 0.65);
+}
+
+.video-unmute-pill svg {
+  width: 14px;
+  height: 14px;
+  color: #38BDF8;
+  flex-shrink: 0;
+}
+
 .intro-video-el {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: #09090B;
+  background: #07080B;
 }
 
 .video-play-overlay {
@@ -553,8 +755,8 @@
   justify-content: center;
   cursor: pointer;
   background:
-    radial-gradient(circle at 50% 50%, rgba(9, 9, 11, 0.14) 0%, rgba(9, 9, 11, 0.46) 100%),
-    linear-gradient(180deg, rgba(9, 9, 11, 0.34) 0%, transparent 32%, transparent 72%, rgba(9, 9, 11, 0.48) 100%);
+    radial-gradient(circle at 50% 50%, rgba(9, 9, 11, 0.14) 0%, rgba(9, 9, 11, 0.48) 100%),
+    linear-gradient(180deg, rgba(9, 9, 11, 0.30) 0%, transparent 32%, transparent 72%, rgba(9, 9, 11, 0.48) 100%);
   opacity: 1;
   transform: scale(1);
   transition:
@@ -568,41 +770,6 @@
   visibility: hidden;
   pointer-events: none;
   transform: scale(1.025);
-}
-
-.video-overlay-top {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  right: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  pointer-events: none;
-  flex-wrap: wrap;
-}
-
-.video-overlay-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 13px;
-  border-radius: var(--radius-pill);
-  font-size: 0.73rem;
-  font-weight: 500;
-  letter-spacing: -0.005em;
-  color: rgba(250, 250, 250, 0.92);
-  background: rgba(14, 14, 18, 0.62);
-  backdrop-filter: blur(18px) saturate(175%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  font-variant-numeric: tabular-nums;
-}
-
-.video-overlay-meta {
-  color: rgba(250, 250, 250, 0.78);
 }
 
 .video-play-btn {
@@ -733,15 +900,28 @@
   color: var(--text-secondary);
 }
 
-.video-gpu-hint {
-  font-size: 0.74rem;
-  font-weight: 500;
-  color: var(--text-tertiary);
-  transition: color 240ms var(--ease-apple);
+.video-foot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.video-showcase-card.is-playing .video-gpu-hint {
-  color: var(--sem-emerald-text);
+.video-foot-btn {
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 0.73rem;
+}
+
+.video-foot-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.video-foot-btn.is-muted {
+  background: var(--sem-sky-soft);
+  border-color: var(--sem-sky-border);
+  color: var(--sem-sky-text);
 }
 
 /* --------------------------------------------------------------------------
@@ -2358,6 +2538,25 @@ table.activity-table tbody tr:hover {
   gap: 8px;
 }
 
+@media (max-width: 1020px) {
+  .stage-bottom-bar {
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .stage-bottom-bar .glass-capsule {
+    order: 2;
+  }
+
+  .stage-focus-group {
+    order: 1;
+  }
+
+  .stage-bottom-bar > .stage-ctrl-group:last-child {
+    order: 3;
+  }
+}
+
 @media (max-width: 640px) {
   .form-grid-2,
   .form-grid-3 {
@@ -2365,7 +2564,7 @@ table.activity-table tbody tr:hover {
   }
 
   .hero-stage {
-    height: 430px;
+    height: 465px;
     border-radius: 24px;
   }
 
@@ -2380,15 +2579,21 @@ table.activity-table tbody tr:hover {
   }
 
   .stage-bottom-bar {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    gap: 8px;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .stage-bottom-bar .glass-capsule {
+    display: none;
   }
 
   .stage-ctrl-btn {
-    padding: 6px 10px;
-    font-size: 0.72rem;
+    padding: 5.5px 9.5px;
+    font-size: 0.70rem;
+    gap: 5px;
   }
 
   .sensor-bento,
@@ -2406,8 +2611,24 @@ table.activity-table tbody tr:hover {
     border-radius: 15px;
   }
 
-  .video-overlay-top {
-    display: none;
+  .video-fs-close-btn,
+  .video-unmute-pill {
+    top: 10px;
+    padding: 6px 11px;
+    font-size: 0.71rem;
+  }
+
+  .video-fs-close-btn {
+    right: 10px;
+  }
+
+  .video-unmute-pill {
+    left: 10px;
+  }
+
+  .video-stage-frame.is-modal-fs {
+    width: 100%;
+    border-radius: 14px;
   }
 
   .video-play-disc,
@@ -2448,11 +2669,6 @@ table.activity-table tbody tr:hover {
     font-size: 0.72rem;
   }
 
-  .video-spec-pill {
-    font-size: 0.72rem;
-    padding: 6px 12px;
-  }
-
   .team-modal-hero {
     flex-direction: column;
     align-items: flex-start;
@@ -2485,10 +2701,6 @@ table.activity-table tbody tr:hover {
   .modal-topic-row {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .video-overlay-meta {
-    display: none;
   }
 }
 
@@ -2687,7 +2899,8 @@ table.activity-table tbody tr:hover {
   [data-hub-panel="logs"] .action-row,
   #tim-kami,
   .apple-footer,
-  .modal-backdrop {
+  .modal-backdrop,
+  .video-fs-modal {
     display: none !important;
   }
 

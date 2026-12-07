@@ -319,11 +319,6 @@ export class TeamSection {
     this.modalEl?.addEventListener('click', (e) => {
       if (e.target === this.modalEl) this.closeModal();
     });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.modalEl?.classList.contains('open')) {
-        this.closeModal();
-      }
-    });
   }
 
   openModal(member) {

@@ -600,11 +600,10 @@ export function morphDynamicIsland(islandEl, stateKey, silent = false) {
         islandEl.classList.add('is-morphing');
       });
     });
-    islandEl.addEventListener(
-      'animationend',
-      () => islandEl.classList.remove('is-morphing'),
-      { once: true }
-    );
+    if (islandEl.dataset.animBound !== '1') {
+      islandEl.dataset.animBound = '1';
+      islandEl.addEventListener('animationend', () => islandEl.classList.remove('is-morphing'));
+    }
   }
 }
 

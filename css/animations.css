@@ -21,10 +21,10 @@
   animation-play-state: paused;
 }
 
-/* Aktifkan drift ambient setelah first paint agar tidak berebut GPU saat refresh */
-body.ambient-ready:not(.video-playing):not(.page-hidden) .ambient-orb-a,
-body.ambient-ready:not(.video-playing):not(.page-hidden) .ambient-orb-b,
-body.ambient-ready:not(.video-playing):not(.page-hidden) .ambient-orb-c {
+/* Aktifkan drift ambient setelah first paint agar tidak berebut GPU saat refresh atau video aktif */
+body.ambient-ready:not(.video-playing):not(.video-fullscreen-active):not(.page-hidden) .ambient-orb-a,
+body.ambient-ready:not(.video-playing):not(.video-fullscreen-active):not(.page-hidden) .ambient-orb-b,
+body.ambient-ready:not(.video-playing):not(.video-fullscreen-active):not(.page-hidden) .ambient-orb-c {
   animation-play-state: running;
 }
 
@@ -390,7 +390,10 @@ body.ambient-ready:not(.video-playing):not(.page-hidden) .ambient-orb-c {
   .linear-meter-fill,
   .seg-indicator,
   .nav-active-pill,
-  .ios-switch-track::before {
+  .ios-switch-track::before,
+  .video-unmute-pill,
+  .video-fs-modal,
+  .video-fs-modal-slot {
     transition: none !important;
   }
 }

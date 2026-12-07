@@ -40,13 +40,26 @@ export class TelemetryChart {
   }
 
   _bindEvents() {
+    let scrollBound = false;
     const invalidateRect = () => {
       this._cachedRect = null;
+    };
+    const attachScroll = () => {
+      if (scrollBound) return;
+      scrollBound = true;
+      window.addEventListener('scroll', invalidateRect, { passive: true });
+    };
+    const detachScroll = () => {
+      if (!scrollBound) return;
+      scrollBound = false;
+      window.removeEventListener('scroll', invalidateRect);
     };
 
     this.canvas.addEventListener(
       'pointerenter',
-      () => {
+      (e) => {
+        if (e.pointerType === 'touch') return;
+        attachScroll();
         this._cachedRect = this.canvas.getBoundingClientRect();
       },
       { passive: true }
@@ -87,6 +100,7 @@ export class TelemetryChart {
         window.cancelAnimationFrame(this._hoverRafId);
         this._hoverRafId = null;
       }
+      detachScroll();
       this._cachedRect = null;
       if (this.hoverIndex !== -1) {
         this.hoverIndex = -1;
@@ -96,7 +110,6 @@ export class TelemetryChart {
 
     this.canvas.addEventListener('pointerleave', clearHover, { passive: true });
     this.canvas.addEventListener('pointercancel', clearHover, { passive: true });
-    window.addEventListener('scroll', invalidateRect, { passive: true });
   }
 
   _setupResizeObserver() {

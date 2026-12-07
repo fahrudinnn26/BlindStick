@@ -187,6 +187,24 @@
             <span class="stage-hint-text">&middot; Geser untuk putar 360&deg;</span>
           </div>
 
+          <div id="stageFocusGroup" class="stage-ctrl-group stage-focus-group" role="group" aria-label="Fokus Kamera Komponen 3D">
+            <button type="button" class="stage-ctrl-btn stage-focus-btn active" data-cam-focus="full" aria-pressed="true" title="Tampilkan seluruh tongkat">
+              <span>Penuh</span>
+            </button>
+            <button type="button" class="stage-ctrl-btn stage-focus-btn" data-cam-focus="ultrasonic" aria-pressed="false" title="Fokus ke sensor jarak ultrasonik HC-SR04">
+              <span class="focus-dot focus-dot-sky" aria-hidden="true"></span>
+              <span>Ultrasonik</span>
+            </button>
+            <button type="button" class="stage-ctrl-btn stage-focus-btn" data-cam-focus="water" aria-pressed="false" title="Fokus ke modul sensor air">
+              <span class="focus-dot focus-dot-water" aria-hidden="true"></span>
+              <span>Sensor Air</span>
+            </button>
+            <button type="button" class="stage-ctrl-btn stage-focus-btn" data-cam-focus="led" aria-pressed="false" title="Fokus ke lampu LED D4 dan sensor LDR">
+              <span class="focus-dot focus-dot-amber" aria-hidden="true"></span>
+              <span>LED &amp; LDR</span>
+            </button>
+          </div>
+
           <div class="stage-ctrl-group">
             <button type="button" id="btnTwinResetCam" class="stage-ctrl-btn" title="Kembalikan posisi kamera awal">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -225,15 +243,10 @@
           <h2 id="introVideoTitle" class="section-title">Video Pengenalan Alat &amp; Dashboard</h2>
           <p class="section-subtitle">Lihat cara Smart Blind Stick mendeteksi halangan, genangan air, dan cahaya gelap sekaligus tersinkron secara langsung dengan dashboard web.</p>
         </div>
-
-        <span id="videoSpecPill" class="video-spec-pill" role="status" aria-live="polite">
-          <span class="video-spec-dot" aria-hidden="true"></span>
-          <span id="videoSpecLabel">Pengenalan Alat &amp; Dashboard &bull; 60 FPS</span>
-        </span>
       </div>
 
       <div id="videoShowcaseCard" class="video-showcase-card" data-glass-sheen>
-        <div class="video-stage-frame">
+        <div id="videoStageFrame" class="video-stage-frame">
           <video
             id="introVideo"
             class="intro-video-el"
@@ -241,21 +254,45 @@
             poster="./assets/video/intro-poster.webp"
             playsinline
             controls
-            aria-label="Video pengenalan alat dan dashboard Smart Blind Stick 60 FPS"
+            aria-label="Video pengenalan alat dan dashboard Smart Blind Stick"
           >
             <source src="./assets/video/smart-blind-stick-intro.mp4" type="video/mp4" />
             Browser Anda belum mendukung pemutaran video HTML5 MP4.
           </video>
 
+          <!-- Tombol Tutup Fullscreen (Hanya tampil saat mode layar penuh aktif) -->
+          <button
+            type="button"
+            id="btnCloseVideoFs"
+            class="video-fs-close-btn"
+            aria-label="Keluar dari layar penuh video"
+            title="Tutup Layar Penuh (Esc)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+            <span>Tutup</span>
+          </button>
+
+          <!-- Tombol Cepat Aktifkan Suara (Tampil saat video berjalan dalam keadaan mute) -->
+          <button
+            type="button"
+            id="btnVideoUnmute"
+            class="video-unmute-pill"
+            aria-label="Aktifkan suara video"
+            title="Aktifkan suara video"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="22" y1="9" x2="16" y2="15" />
+              <line x1="16" y1="9" x2="22" y2="15" />
+            </svg>
+            <span>Aktifkan Suara</span>
+          </button>
+
           <!-- Overlay Tombol Play Liquid Glass Kustom (Hilang mulus saat video diputar) -->
           <div id="videoPlayOverlay" class="video-play-overlay" role="presentation">
-            <div class="video-overlay-top">
-              <span class="video-overlay-chip video-overlay-meta">
-                <span class="video-spec-dot" aria-hidden="true"></span>
-                <span>1080p &bull; 60 FPS &bull; 0:57</span>
-              </span>
-            </div>
-
             <button
               type="button"
               id="btnPlayIntroVideo"
@@ -279,7 +316,30 @@
             <span class="video-highlight-item"><i class="legend-dot" style="background: var(--sem-coral);"></i>Deteksi Genangan Air</span>
             <span class="video-highlight-item"><i class="legend-dot" style="background: var(--sem-amber);"></i>Lampu LED &amp; LDR Otomatis</span>
           </div>
-          <span id="videoGpuHint" class="video-gpu-hint">Siap diputar &middot; Zero-lag loading</span>
+          <div class="video-foot-actions">
+            <button type="button" id="btnVideoMuteToggle" class="btn-pill btn-xs btn-subtle video-foot-btn" aria-label="Bisu atau nyalakan suara video">
+              <svg id="iconVideoVolMuted" style="display: none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="22" y1="9" x2="16" y2="15" />
+                <line x1="16" y1="9" x2="22" y2="15" />
+              </svg>
+              <svg id="iconVideoVolOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              <span id="lblVideoMuteToggle">Suara Aktif</span>
+            </button>
+            <button type="button" id="btnVideoOpenFs" class="btn-pill btn-xs btn-subtle video-foot-btn" aria-label="Buka video dalam layar penuh">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9" />
+                <polyline points="9 21 3 21 3 15" />
+                <line x1="21" y1="3" x2="14" y2="10" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+              <span>Layar Penuh</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -1109,6 +1169,14 @@
       </div>
       <div id="teamModalBody" style="display: flex; flex-direction: column; gap: 18px;"></div>
     </div>
+  </div>
+
+  <!-- ======================================================================
+       Liquid Glass Fullscreen Fallback Modal untuk Video Pengenalan
+       (Aktif otomatis jika browser memblokir native Fullscreen API)
+       ====================================================================== -->
+  <div id="videoFsModal" class="video-fs-modal" role="dialog" aria-modal="true" aria-label="Video Pengenalan Smart Blind Stick Layar Penuh" aria-hidden="true">
+    <div id="videoFsModalSlot" class="video-fs-modal-slot"></div>
   </div>
 
   <!-- Main ES Module Entrypoint -->

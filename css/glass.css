@@ -221,6 +221,9 @@ body.mood-safe .ambient-orb-b {
 .video-showcase-card {
   --glass-sheen-accent: var(--sem-sky-soft);
 }
+#pengenalan.is-fs-host .video-showcase-card {
+  contain: none !important;
+}
 .team-card[data-accent="violet"] {
   --glass-sheen-accent: var(--sem-violet-soft);
 }
@@ -622,7 +625,6 @@ body.mood-safe .ambient-orb-b {
 /* Liquid Glass Pill Badges & Actuator Chips */
 .nav-conn-indicator,
 .actuator-pill,
-.video-spec-pill,
 .btn-theme-icon {
   background: var(--glass-surface);
   backdrop-filter: blur(20px) saturate(180%);
