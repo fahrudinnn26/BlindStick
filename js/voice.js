@@ -44,12 +44,21 @@ export class VoiceAssistant {
     this.lastBatasGelap = 600;
     this.lastLdrEnabled = true;
 
+    this._voicesInitialized = false;
     if (this.supported) {
-      this.loadVoices();
-      window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+      if (!callbacks.deferVoices) {
+        this.initVoices();
+      }
     } else {
       this.onSpeechStatus('Browser tidak mendukung Text-to-Speech. Gunakan Chrome atau Edge.', false);
     }
+  }
+
+  initVoices() {
+    if (!this.supported || this._voicesInitialized) return;
+    this._voicesInitialized = true;
+    this.loadVoices();
+    window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
   }
 
   getSettings() {
@@ -279,6 +288,7 @@ export class VoiceAssistant {
 
   speak(text, forceInterrupt = false) {
     if (!this.enabled || !this.supported) return false;
+    if (!this._voicesInitialized) this.initVoices();
 
     if (forceInterrupt) {
       window.speechSynthesis.cancel();

@@ -398,13 +398,14 @@ function createRoundedBoxGeometry(width, height, depth, radius = 0.022, bevel = 
 }
 
 export class DigitalTwinScene {
-  constructor(containerEl) {
+  constructor(containerEl, options = {}) {
     this.container = containerEl;
+    this.onReady = typeof options.onReady === 'function' ? options.onReady : null;
     this.ready = false;
     this.disposed = false;
 
-    this.uiTheme = 'dark';
-    this.userAutoRotate = false;
+    this.uiTheme = options.initialTheme === 'light' ? 'light' : 'dark';
+    this.userAutoRotate = Boolean(options.initialAutoRotate);
     this.manualCameraLock = false;
     this.isDragging = false;
     this.cameraResetAnim = null;
@@ -412,6 +413,7 @@ export class DigitalTwinScene {
     this.powerUpProgress = null;
     this.isInViewport = true;
     this.isPageVisible = typeof document !== 'undefined' ? !document.hidden : true;
+    this.isPausedByVideo = Boolean(options.initialPausedByVideo);
     this.rafId = null;
     this._initRafId = null;
     this._initTimerId = null;
@@ -460,11 +462,22 @@ export class DigitalTwinScene {
       ripplePhase: 0,
     };
 
-    this._scheduleInit();
+    if (options.initialState) {
+      Object.assign(this.state, options.initialState);
+    }
+
+    this._scheduleInit(Boolean(options.immediate));
   }
 
-  _scheduleInit() {
+  _scheduleInit(immediate = false) {
     if (!this.container || this.disposed) return;
+    if (immediate) {
+      this._initRafId = window.requestAnimationFrame(() => {
+        this._initRafId = null;
+        if (!this.disposed) this._init();
+      });
+      return;
+    }
     // Tunda inisialisasi berat Three.js tepat setelah first paint agar refresh Hero instan tanpa freeze
     this._initRafId = window.requestAnimationFrame(() => {
       this._initRafId = null;
@@ -472,7 +485,7 @@ export class DigitalTwinScene {
       this._initTimerId = window.setTimeout(() => {
         this._initTimerId = null;
         if (!this.disposed) this._init();
-      }, 24);
+      }, 100);
     });
   }
 
@@ -523,15 +536,17 @@ export class DigitalTwinScene {
       this.renderer.toneMappingExposure = 1.1;
 
       this.renderer.domElement.style.opacity = '0';
-      this.renderer.domElement.style.transition = 'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1)';
+      this.renderer.domElement.style.transition = 'opacity 480ms cubic-bezier(0.22, 1, 0.36, 1)';
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
 
       // PMREM Studio HDR Environment Map untuk refleksi PBR autentik pada logam, kaca & lantai
       const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-      this.envRenderTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+      const roomEnv = new RoomEnvironment();
+      this.envRenderTarget = pmremGenerator.fromScene(roomEnv, 0.04);
       this.scene.environment = this.envRenderTarget.texture;
       this.scene.environmentIntensity = 0.88;
+      roomEnv.dispose();
       pmremGenerator.dispose();
 
       // OrbitControls 360 derajat halus (nonaktifkan wheel zoom default agar scroll halaman mulus)
@@ -574,38 +589,57 @@ export class DigitalTwinScene {
         this.isDragging = false;
       });
 
-      this._buildStudioLighting();
-      this._buildStudioFloor();
-      this._buildSmartBlindStick();
-      this._buildReactiveEffects();
+      // Pecah pembangunan geometri & shader compile ke frame berikutnya agar nol micro-freeze saat refresh
+      this._initRafId = window.requestAnimationFrame(() => {
+        this._initRafId = null;
+        if (this.disposed) return;
+        try {
+          this._buildStudioLighting();
+          this._buildStudioFloor();
+          this._buildSmartBlindStick();
+          this._buildReactiveEffects();
 
-      this.clock = new THREE.Clock();
-      this._setupResizeObserver();
-      this._setupVisibilityObserver();
+          this.clock = new THREE.Clock();
+          this._setupResizeObserver();
+          this._setupVisibilityObserver();
 
-      this.ready = true;
-      this.setTheme(this.uiTheme);
-      this.controls.autoRotate = this.userAutoRotate || !this.state.connected;
+          this.ready = true;
+          this.setTheme(this.uiTheme);
+          this.controls.autoRotate = this.userAutoRotate || !this.state.connected;
 
-      // Render frame perdana segera lalu tampilkan kanvas dengan fade GPU halus
-      this.renderer.render(this.scene, this.camera);
-      window.requestAnimationFrame(() => {
-        if (!this.disposed && this.renderer?.domElement) {
-          this.renderer.domElement.style.opacity = '1';
+          this._initRafId = window.requestAnimationFrame(() => {
+            this._initRafId = null;
+            if (this.disposed || !this.renderer) return;
+            // Render frame perdana lalu tampilkan kanvas dengan fade GPU halus 0 -> 1
+            this.renderer.render(this.scene, this.camera);
+            if (this.onReady) this.onReady();
+            window.requestAnimationFrame(() => {
+              if (!this.disposed && this.renderer?.domElement) {
+                this.renderer.domElement.style.opacity = '1';
+              }
+            });
+            this._syncLoopState();
+          });
+        } catch (stageErr) {
+          this._renderFallback(stageErr);
         }
       });
-
-      this._syncLoopState();
     } catch (err) {
-      this.ready = false;
-      this.container.innerHTML = `
-        <div class="stage-fallback">
-          <div>
-            <strong>Tampilan 3D tidak dapat dibuka di perangkat ini.</strong><br/>
-            <span>${err?.message || 'Dukungan grafis WebGL belum aktif di browser Anda.'}</span>
-          </div>
-        </div>`;
+      this._renderFallback(err);
     }
+  }
+
+  _renderFallback(err) {
+    this.ready = false;
+    if (this.onReady) this.onReady();
+    if (!this.container) return;
+    this.container.innerHTML = `
+      <div class="stage-fallback">
+        <div>
+          <strong>Tampilan 3D tidak dapat dibuka di perangkat ini.</strong><br/>
+          <span>${err?.message || 'Dukungan grafis WebGL belum aktif di browser Anda.'}</span>
+        </div>
+      </div>`;
   }
 
   _buildStudioLighting() {
@@ -1290,7 +1324,7 @@ export class DigitalTwinScene {
       this.camera.updateProjectionMatrix();
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(width, height, false);
-      if (this.isInViewport && this.isPageVisible) {
+      if (this.isInViewport && this.isPageVisible && !this.isPausedByVideo) {
         this.renderer.render(this.scene, this.camera);
       }
     };
@@ -1324,11 +1358,19 @@ export class DigitalTwinScene {
     document.addEventListener('visibilitychange', this._handlePageVisibility);
   }
 
+  /**
+   * Koordinasi GPU cerdas: jeda otomatis loop render WebGL saat video pengenalan 60fps diputar.
+   */
+  setPausedByVideo(paused) {
+    this.isPausedByVideo = Boolean(paused);
+    this._syncLoopState();
+  }
+
   _syncLoopState() {
     if (!this.ready || this.disposed) return;
-    const shouldRun = this.isInViewport && this.isPageVisible;
+    const shouldRun = this.isInViewport && this.isPageVisible && !this.isPausedByVideo;
     if (shouldRun && this.rafId === null) {
-      if (this.clock) this.clock.getDelta(); // cegah lonjakan dt saat resume dari scroll/tab
+      if (this.clock) this.clock.getDelta(); // cegah lonjakan dt saat resume dari scroll/tab/video
       this.rafId = window.requestAnimationFrame(this._boundAnimate);
     } else if (!shouldRun && this.rafId !== null) {
       window.cancelAnimationFrame(this.rafId);
@@ -1392,7 +1434,7 @@ export class DigitalTwinScene {
   }
 
   _animate() {
-    if (this.disposed || !this.isInViewport || !this.isPageVisible) {
+    if (this.disposed || !this.isInViewport || !this.isPageVisible || this.isPausedByVideo) {
       this.rafId = null;
       return;
     }

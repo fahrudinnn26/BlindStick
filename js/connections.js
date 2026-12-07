@@ -12,6 +12,54 @@ import {
   storage,
 } from './config.js';
 
+const MQTT_CDN_URLS = [
+  'https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js',
+  'https://unpkg.com/mqtt/dist/mqtt.min.js',
+];
+
+let mqttLoadPromise = null;
+
+/**
+ * Muat MQTT.js hanya saat pengguna benar-benar menyambungkan MQTT (zero blocking saat refresh).
+ */
+function ensureMqttLibrary() {
+  if (typeof window !== 'undefined' && typeof window.mqtt !== 'undefined') {
+    return Promise.resolve(window.mqtt);
+  }
+  if (mqttLoadPromise) return mqttLoadPromise;
+
+  const tryLoad = (url) =>
+    new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = url;
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.onload = () => {
+        if (typeof window.mqtt !== 'undefined') resolve(window.mqtt);
+        else reject(new Error('MQTT global tidak tersedia'));
+      };
+      script.onerror = () => {
+        script.remove();
+        reject(new Error(`Gagal memuat ${url}`));
+      };
+      document.head.appendChild(script);
+    });
+
+  mqttLoadPromise = (async () => {
+    for (const url of MQTT_CDN_URLS) {
+      try {
+        return await tryLoad(url);
+      } catch {
+        // Coba CDN cadangan berikutnya
+      }
+    }
+    mqttLoadPromise = null;
+    throw new Error('Gagal memuat library MQTT dari CDN.');
+  })();
+
+  return mqttLoadPromise;
+}
+
 /**
  * Parse baris konfirmasi (ACK) 2 arah dari firmware Arduino.
  * Mendukung:
@@ -182,11 +230,6 @@ export class ConnectionManager {
    * Koneksi 1: MQTT HiveMQ Secure WebSocket
    */
   async connectMqtt(rawTopic) {
-    if (typeof window.mqtt === 'undefined') {
-      this.onError('Library MQTT gagal dimuat. Pastikan koneksi internet aktif lalu muat ulang halaman.');
-      return false;
-    }
-
     await this.disconnectAll();
 
     const topic = (rawTopic || '').trim() || MQTT_CONFIG.defaultTopic;
@@ -194,6 +237,20 @@ export class ConnectionManager {
     storage.set(STORAGE_KEYS.mqttTopic, topic);
 
     this._setMode('connecting', 'Menghubungkan MQTT', topic);
+
+    if (typeof window.mqtt === 'undefined') {
+      this.onRawMessage('Memuat modul MQTT...');
+      try {
+        await ensureMqttLibrary();
+      } catch {
+        this._setMode('offline', 'Belum Tersambung', '');
+        this.onError('Library MQTT gagal dimuat. Pastikan koneksi internet aktif lalu coba sambungkan kembali.');
+        return false;
+      }
+    }
+
+    if (this.mode !== 'connecting') return false;
+
     this.onRawMessage(`Menghubungkan ke ${MQTT_CONFIG.brokerUrl} (${topic})...`);
 
     const clientId = `iot_kel3_web_${Math.random().toString(16).slice(2, 10)}`;

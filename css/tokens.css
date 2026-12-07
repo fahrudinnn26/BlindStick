@@ -121,7 +121,7 @@
   /* Typography Contrast */
   --text-primary: #FAFAFA;
   --text-secondary: #A1A1AA;
-  --text-tertiary: #71717A;
+  --text-tertiary: #8A8A94;
   --text-island: #FAFAFA;
   --text-island-meta: rgba(250, 250, 250, 0.70);
   --island-sep: rgba(255, 255, 255, 0.18);
@@ -293,7 +293,7 @@
   /* Typography Contrast */
   --text-primary: #141416;
   --text-secondary: #52525B;
-  --text-tertiary: #71717A;
+  --text-tertiary: #5E5E67;
   --text-island: #141416;
   --text-island-meta: rgba(20, 20, 22, 0.62);
   --island-sep: rgba(20, 20, 22, 0.16);
@@ -387,6 +387,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-height) + 28px);
+  overflow-x: clip;
 }
 
 body {
@@ -400,7 +401,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 420ms var(--ease-apple), color 320ms var(--ease-apple);
 }
 

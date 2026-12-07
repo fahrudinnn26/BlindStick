@@ -1,2 +1,10 @@
 # Automated promo video pipeline & render artifacts
 promo-video/
+
+# Prevent accidental commit of oversized raw master renders
+*_4K60_Master*.mp4
+*_Master*.mp4
+*.mov
+*.mkv
+*.avi
+

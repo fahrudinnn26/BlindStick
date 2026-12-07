@@ -6,10 +6,24 @@
   <title>Smart Blind Stick — Kelompok 3 PTI Universitas Lampung</title>
   <link rel="icon" type="image/svg+xml" href="./assets/logo-brand.svg" />
 
-  <!-- Clean Sans Typography + JetBrains Mono khusus data mentah & topik MQTT -->
+  <!-- Terapkan tema tersimpan sebelum first paint agar nol kedipan saat refresh -->
+  <script>
+    try {
+      if (localStorage.getItem('iot_ui_theme_v2') === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    } catch (_) {}
+  </script>
+
+  <!-- Clean Sans Typography + JetBrains Mono (non-blocking preload + display=swap) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="dns-prefetch" href="https://unpkg.com" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  </noscript>
 
   <!-- Modular Liquid Glass Stylesheets (Carbon Dark & Warm Ceramic Light) -->
   <link rel="stylesheet" href="./css/tokens.css" />
@@ -18,10 +32,7 @@
   <link rel="stylesheet" href="./css/glass.css" />
   <link rel="stylesheet" href="./css/animations.css" />
 
-  <!-- MQTT.js Browser Client CDN -->
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-
-  <!-- Static ES Module Import Map for Three.js + OrbitControls + RoomEnvironment -->
+  <!-- Static ES Module Import Map for Three.js + OrbitControls + RoomEnvironment (dimuat lazy setelah first paint) -->
   <script type="importmap">
     {
       "imports": {
@@ -75,6 +86,7 @@
       <nav id="mainNavLinks" class="nav-links" aria-label="Navigasi Utama">
         <span class="nav-active-pill" aria-hidden="true"></span>
         <a href="#beranda" class="nav-link active" data-nav-key="beranda" data-scroll-target="beranda">Beranda</a>
+        <a href="#pengenalan" class="nav-link" data-nav-key="pengenalan" data-scroll-target="pengenalan">Pengenalan</a>
         <a href="#pantau" class="nav-link" data-nav-key="pantau" data-scroll-target="pantau">Pantau</a>
         <a href="#detail-hub" class="nav-link" data-nav-key="grafik" data-scroll-target="detail-hub" data-open-hub="telemetry">Grafik</a>
         <a href="#detail-hub" class="nav-link" data-nav-key="notifikasi" data-scroll-target="detail-hub" data-open-hub="notifications">Notifikasi</a>
@@ -103,7 +115,7 @@
           </svg>
         </button>
 
-        <button type="button" id="btnMobileNav" class="nav-mobile-btn" aria-label="Buka Menu Navigasi">
+        <button type="button" id="btnMobileNav" class="nav-mobile-btn" aria-label="Buka Menu Navigasi" aria-expanded="false" aria-controls="mobileNavSheet">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <line x1="4" y1="9" x2="20" y2="9" />
             <line x1="4" y1="15" x2="20" y2="15" />
@@ -114,8 +126,9 @@
   </header>
 
   <!-- Mobile Dropdown Navigation Sheet -->
-  <div id="mobileNavSheet" class="mobile-nav-sheet" aria-label="Menu Mobile">
+  <div id="mobileNavSheet" class="mobile-nav-sheet" aria-label="Menu Mobile" aria-hidden="true">
     <a href="#beranda" class="nav-link" data-nav-key="beranda" data-scroll-target="beranda">Beranda</a>
+    <a href="#pengenalan" class="nav-link" data-nav-key="pengenalan" data-scroll-target="pengenalan">Video Pengenalan</a>
     <a href="#pantau" class="nav-link" data-nav-key="pantau" data-scroll-target="pantau">Pantau Kondisi Sensor</a>
     <a href="#detail-hub" class="nav-link" data-nav-key="grafik" data-scroll-target="detail-hub" data-open-hub="telemetry">Grafik &amp; Pemandu Suara</a>
     <a href="#detail-hub" class="nav-link" data-nav-key="notifikasi" data-scroll-target="detail-hub" data-open-hub="notifications">Peringatan WhatsApp &amp; Telegram</a>
@@ -128,24 +141,34 @@
        ====================================================================== -->
   <section id="beranda" class="hero-section">
     <div class="hero-inner">
-      <div class="hero-eyebrow hero-choreo" style="--hero-delay: 50ms;">
+      <div class="hero-eyebrow hero-choreo" style="--hero-delay: 0ms;">
         <span class="hero-eyebrow-dot" aria-hidden="true"></span>
         <span>KELOMPOK 3 &bull; PENDIDIKAN TEKNOLOGI INFORMASI &mdash; UNIVERSITAS LAMPUNG</span>
       </div>
-      <h1 id="heroTitle" class="hero-title hero-choreo" style="--hero-delay: 130ms;">
+      <h1 id="heroTitle" class="hero-title hero-choreo" style="--hero-delay: 45ms;">
         Smart Blind Stick.
       </h1>
-      <p id="heroSubtitle" class="hero-subtitle hero-choreo" style="--hero-delay: 210ms;">
+      <p id="heroSubtitle" class="hero-subtitle hero-choreo" style="--hero-delay: 95ms;">
         Tongkat pintar untuk langkah yang lebih aman. Mendeteksi halangan, genangan air, dan cahaya gelap secara langsung.
       </p>
 
-      <div class="hero-cta-row hero-choreo" style="--hero-delay: 290ms;">
+      <div class="hero-cta-row hero-choreo" style="--hero-delay: 145ms;">
         <button type="button" id="btnHeroConnect" class="btn-pill btn-primary">Sambungkan Alat</button>
+        <button type="button" id="btnHeroWatchIntro" class="btn-pill btn-outline btn-watch-intro">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
+            <path d="M8.25 5.45a1.25 1.25 0 0 1 1.9-1.07l9.5 6.05a1.25 1.25 0 0 1 0 2.11l-9.5 6.05a1.25 1.25 0 0 1-1.9-1.06V5.45Z" />
+          </svg>
+          <span>Tonton Pengenalan</span>
+        </button>
         <a href="#pantau" class="btn-pill btn-outline" data-scroll-target="pantau" data-nav-key="pantau">Lihat Data Sensor</a>
       </div>
 
       <!-- Adaptive 3D Product Stage (Carbon Studio in Dark / Ceramic Studio in Light) -->
-      <div id="heroStage" class="hero-stage hero-choreo" style="--hero-delay: 370ms;">
+      <div id="heroStage" class="hero-stage hero-choreo" style="--hero-delay: 195ms;">
+        <div id="stageLoadingHint" class="stage-loading-hint" aria-hidden="true">
+          <span class="stage-loading-pulse"></span>
+          <span>Menyiapkan studio 3D&hellip;</span>
+        </div>
         <div id="twinCanvasHost" class="stage-canvas-host" aria-label="Tampilan 3D Interaktif Smart Blind Stick"></div>
 
         <!-- Floating Dynamic Island Status Pill -->
@@ -191,6 +214,75 @@
        Main Liquid Glass Dashboard
        ====================================================================== -->
   <main class="page-main">
+
+    <!-- ====================================================================
+         Section 0: Video Pengenalan Produk & Dashboard (Apple Showcase Style)
+         ==================================================================== -->
+    <section id="pengenalan" class="section-block section-deferred reveal" aria-labelledby="introVideoTitle">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker section-kicker-sky">Showcase Produk &bull; 0:57</span>
+          <h2 id="introVideoTitle" class="section-title">Video Pengenalan Alat &amp; Dashboard</h2>
+          <p class="section-subtitle">Lihat cara Smart Blind Stick mendeteksi halangan, genangan air, dan cahaya gelap sekaligus tersinkron secara langsung dengan dashboard web.</p>
+        </div>
+
+        <span id="videoSpecPill" class="video-spec-pill" role="status" aria-live="polite">
+          <span class="video-spec-dot" aria-hidden="true"></span>
+          <span id="videoSpecLabel">Pengenalan Alat &amp; Dashboard &bull; 60 FPS</span>
+        </span>
+      </div>
+
+      <div id="videoShowcaseCard" class="video-showcase-card" data-glass-sheen>
+        <div class="video-stage-frame">
+          <video
+            id="introVideo"
+            class="intro-video-el"
+            preload="none"
+            poster="./assets/video/intro-poster.webp"
+            playsinline
+            controls
+            aria-label="Video pengenalan alat dan dashboard Smart Blind Stick 60 FPS"
+          >
+            <source src="./assets/video/smart-blind-stick-intro.mp4" type="video/mp4" />
+            Browser Anda belum mendukung pemutaran video HTML5 MP4.
+          </video>
+
+          <!-- Overlay Tombol Play Liquid Glass Kustom (Hilang mulus saat video diputar) -->
+          <div id="videoPlayOverlay" class="video-play-overlay" role="presentation">
+            <div class="video-overlay-top">
+              <span class="video-overlay-chip video-overlay-meta">
+                <span class="video-spec-dot" aria-hidden="true"></span>
+                <span>1080p &bull; 60 FPS &bull; 0:57</span>
+              </span>
+            </div>
+
+            <button
+              type="button"
+              id="btnPlayIntroVideo"
+              class="video-play-btn"
+              aria-label="Putar video pengenalan Smart Blind Stick dengan suara"
+            >
+              <span class="video-play-ring" aria-hidden="true"></span>
+              <span class="video-play-disc" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                  <path d="M8 5.14a1.2 1.2 0 0 1 1.84-1.02l10.2 6.36a1.2 1.2 0 0 1 0 2.04l-10.2 6.36A1.2 1.2 0 0 1 8 17.86V5.14Z" />
+                </svg>
+              </span>
+              <span id="videoPlayCaption" class="video-play-caption">Putar Video Pengenalan</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="video-showcase-foot">
+          <div class="video-highlights">
+            <span class="video-highlight-item"><i class="legend-dot" style="background: var(--sem-sky);"></i>Ultrasonik HC-SR04</span>
+            <span class="video-highlight-item"><i class="legend-dot" style="background: var(--sem-coral);"></i>Deteksi Genangan Air</span>
+            <span class="video-highlight-item"><i class="legend-dot" style="background: var(--sem-amber);"></i>Lampu LED &amp; LDR Otomatis</span>
+          </div>
+          <span id="videoGpuHint" class="video-gpu-hint">Siap diputar &middot; Zero-lag loading</span>
+        </div>
+      </div>
+    </section>
 
     <!-- Auto-Deteksi Floating Pin A0 -->
     <div id="diagAlert" class="macos-alert" role="alert">
@@ -266,7 +358,7 @@
     <!-- ====================================================================
          Section 1: Kondisi Sensor (3 Multi-Color Semantic Liquid Glass Cards)
          ==================================================================== -->
-    <section id="pantau" class="section-block reveal">
+    <section id="pantau" class="section-block section-deferred reveal">
       <div class="section-header">
         <div>
           <h2 class="section-title">Kondisi Sensor</h2>
@@ -419,7 +511,7 @@
     <!-- ====================================================================
          Section 2: Panel Hub (Grafik & Riwayat, Notifikasi, Pengaturan Alat)
          ==================================================================== -->
-    <section id="detail-hub" class="section-block reveal">
+    <section id="detail-hub" class="section-block section-deferred reveal">
       <div class="segmented-wrap">
         <div id="hubSegmented" class="macos-segmented" role="tablist" aria-label="Panel Fitur Perangkat">
           <span class="seg-indicator" aria-hidden="true"></span>
@@ -843,7 +935,7 @@
     <!-- ====================================================================
          Section 3: Tim Kami — Profil 6 Pengembang Kelompok 3
          ==================================================================== -->
-    <section id="tim-kami" class="section-block reveal" aria-labelledby="teamSectionTitle">
+    <section id="tim-kami" class="section-block section-deferred reveal" aria-labelledby="teamSectionTitle">
       <div class="section-header">
         <div>
           <span class="section-kicker">Kelompok 3 &bull; PTI Universitas Lampung</span>

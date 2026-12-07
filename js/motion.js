@@ -229,7 +229,7 @@ export function initScrollReveal() {
   if (!targets.length) return;
 
   const settleCards = (node) => {
-    node.querySelectorAll('.sensor-bento, .bento-card, .team-card').forEach((card) => {
+    node.querySelectorAll('.sensor-bento, .bento-card, .video-showcase-card, .team-card').forEach((card) => {
       card.classList.add('reveal-settled');
     });
   };
@@ -295,7 +295,7 @@ export function initNavbarScroll(navEl) {
 }
 
 const NAV_PILL_BASE_WIDTH = 80; // Sesuai width: 80px pada .nav-active-pill di css/glass.css
-const SECTION_ORDER = ['beranda', 'pantau', 'detail-hub', 'tim-kami'];
+const SECTION_ORDER = ['beranda', 'pengenalan', 'pantau', 'detail-hub', 'tim-kami'];
 const HUB_TAB_NAV_MAP = {
   telemetry: 'grafik',
   logs: 'grafik',
@@ -320,37 +320,36 @@ export class NavbarScrollSpy {
     this.footerVisible = false;
     this.manualLockUntil = 0;
     this._metrics = new Map();
+    this._measureRafId = null;
 
     if (!this.container || !this.pill || !this.links.length) return;
 
     this._setupObservers();
 
-    this._onResize = () => {
-      this.measureLinks();
-      this.syncPill();
-    };
+    this._onResize = () => this._scheduleMeasure();
     window.addEventListener('resize', this._onResize, { passive: true });
 
     if (typeof ResizeObserver !== 'undefined') {
-      this.ro = new ResizeObserver(() => {
-        this.measureLinks();
-        this.syncPill();
-      });
+      this.ro = new ResizeObserver(() => this._scheduleMeasure());
       this.ro.observe(this.container);
     }
 
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        this.measureLinks();
-        this.syncPill();
-      });
+      document.fonts.ready.then(() => this._scheduleMeasure());
     }
 
-    this.measureLinks();
-    this.setActiveByKey('beranda');
-    window.requestAnimationFrame(() => {
+    // Set active link tanpa membaca offsetLeft/offsetWidth secara sinkron saat bootstrap
+    this.activeLink = this._findLinkByKey('beranda');
+    this.activeKey = 'beranda';
+    this._scheduleMeasure();
+  }
+
+  _scheduleMeasure() {
+    if (this._measureRafId !== null) return;
+    this._measureRafId = window.requestAnimationFrame(() => {
+      this._measureRafId = null;
       this.measureLinks();
-      this.syncPill();
+      this.syncPill(false);
     });
   }
 
@@ -472,12 +471,12 @@ export class NavbarScrollSpy {
     }
   }
 
-  syncPill() {
+  syncPill(allowMeasure = true) {
     if (!this.container || !this.pill || !this.activeLink) return;
     let metric = this._metrics.get(this.activeLink);
-    if (!metric || metric.width <= 0) {
-      this.measureLinks();
-      metric = this._metrics.get(this.activeLink);
+    if ((!metric || metric.width <= 0) && allowMeasure) {
+      this._scheduleMeasure();
+      return;
     }
     if (!metric || metric.width <= 0) {
       this.pill.style.opacity = '0';
@@ -570,10 +569,10 @@ export class SmoothNumberAnimator {
  * Dynamic Island Fluid Morphing + Ambient Mood Sync.
  */
 const AMBIENT_MOODS = ['mood-idle', 'mood-safe', 'mood-warn', 'mood-danger', 'mood-dark'];
-let lastIslandState = '';
+let lastIslandState = 'idle';
 let islandMorphRaf = null;
 
-export function morphDynamicIsland(islandEl, stateKey) {
+export function morphDynamicIsland(islandEl, stateKey, silent = false) {
   const validMood = ['safe', 'warn', 'danger', 'dark'].includes(stateKey) ? stateKey : 'idle';
   const moodCls = `mood-${validMood}`;
 
@@ -582,7 +581,7 @@ export function morphDynamicIsland(islandEl, stateKey) {
     document.body.classList.add(moodCls);
   }
 
-  if (!islandEl || prefersReducedMotion()) {
+  if (silent || !islandEl || prefersReducedMotion()) {
     lastIslandState = validMood;
     return;
   }
@@ -619,23 +618,36 @@ export class SegmentedIndicator {
     this.container = containerEl;
     this.indicator = containerEl ? containerEl.querySelector('.seg-indicator') : null;
     this._metrics = new Map();
+    this._syncRafId = null;
+    this._pendingForce = false;
     if (!this.container || !this.indicator) return;
 
     this.container.classList.add('has-indicator');
 
-    this._onResize = () => this.sync(true);
+    this._onResize = () => this.scheduleSync(true);
     window.addEventListener('resize', this._onResize, { passive: true });
 
     if (typeof ResizeObserver !== 'undefined') {
-      this.ro = new ResizeObserver(() => this.sync(true));
+      this.ro = new ResizeObserver(() => this.scheduleSync(true));
       this.ro.observe(this.container);
     }
 
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => this.sync(true));
+      document.fonts.ready.then(() => this.scheduleSync(true));
     }
 
-    window.requestAnimationFrame(() => this.sync(true));
+    this.scheduleSync(true);
+  }
+
+  scheduleSync(forceMeasure = false) {
+    if (forceMeasure) this._pendingForce = true;
+    if (this._syncRafId !== null) return;
+    this._syncRafId = window.requestAnimationFrame(() => {
+      this._syncRafId = null;
+      const force = this._pendingForce;
+      this._pendingForce = false;
+      this.sync(force);
+    });
   }
 
   measureButtons() {

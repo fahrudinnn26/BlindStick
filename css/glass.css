@@ -166,6 +166,7 @@ body.mood-safe .ambient-orb-b {
 .sensor-bento,
 .bento-card,
 .sim-bento,
+.video-showcase-card,
 .macos-segmented,
 .conn-option-card,
 .team-card {
@@ -184,6 +185,7 @@ body.mood-safe .ambient-orb-b {
 .sensor-bento::before,
 .bento-card::before,
 .sim-bento::before,
+.video-showcase-card::before,
 .macos-segmented::before,
 .modal-sheet::before,
 .conn-option-card::before,
@@ -216,6 +218,9 @@ body.mood-safe .ambient-orb-b {
 .bento-card[data-accent="violet"] {
   --glass-sheen-accent: var(--sem-violet-soft);
 }
+.video-showcase-card {
+  --glass-sheen-accent: var(--sem-sky-soft);
+}
 .team-card[data-accent="violet"] {
   --glass-sheen-accent: var(--sem-violet-soft);
 }
@@ -241,6 +246,7 @@ body.mood-safe .ambient-orb-b {
 .sensor-bento::after,
 .bento-card::after,
 .sim-bento::after,
+.video-showcase-card::after,
 .modal-sheet::after,
 .conn-option-card::after,
 .team-card::after {
@@ -264,6 +270,7 @@ body.mood-safe .ambient-orb-b {
 .sensor-bento:hover::after,
 .bento-card:hover::after,
 .sim-bento:hover::after,
+.video-showcase-card:hover::after,
 .modal-sheet:hover::after,
 .conn-option-card:hover::after,
 .team-card:hover::after {
@@ -303,6 +310,7 @@ body.mood-safe .ambient-orb-b {
 .sensor-bento > *,
 .bento-card > *,
 .sim-bento > *,
+.video-showcase-card > *,
 .modal-sheet > *,
 .conn-option-card > *,
 .team-card > * {
@@ -393,11 +401,14 @@ body.mood-safe .ambient-orb-b {
 
 .mobile-nav-sheet {
   background: var(--bg-nav-scrolled);
-  backdrop-filter: blur(32px) saturate(195%);
-  -webkit-backdrop-filter: blur(32px) saturate(195%);
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.12),
     0 20px 48px rgba(0, 0, 0, 0.28);
+}
+
+.mobile-nav-sheet.open {
+  backdrop-filter: blur(32px) saturate(195%);
+  -webkit-backdrop-filter: blur(32px) saturate(195%);
 }
 
 /* --------------------------------------------------------------------------
@@ -501,7 +512,10 @@ body.mood-safe .ambient-orb-b {
     inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
     0 10px 26px rgba(0, 0, 0, 0.16);
   color: var(--text-stage-ctrl);
-  transition: background-color 420ms var(--ease-apple), border-color 420ms ease, color 320ms ease;
+  transition:
+    background-color 360ms var(--ease-apple),
+    border-color 360ms var(--ease-apple),
+    color 280ms var(--ease-apple);
 }
 
 [data-theme="light"] .glass-capsule,
@@ -547,7 +561,8 @@ body.mood-safe .ambient-orb-b {
 /* --------------------------------------------------------------------------
    Liquid Glass Modal Sheets (Connection Modal & Team Profile Detail Modal)
    -------------------------------------------------------------------------- */
-.modal-backdrop {
+/* Aktifkan backdrop-filter modal hanya saat terbuka agar hemat VRAM GPU ketika refresh */
+.modal-backdrop.open {
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
@@ -555,11 +570,14 @@ body.mood-safe .ambient-orb-b {
 .modal-sheet {
   position: relative;
   background: var(--glass-surface-strong);
-  backdrop-filter: blur(34px) saturate(195%);
-  -webkit-backdrop-filter: blur(34px) saturate(195%);
   border: 1px solid transparent;
   box-shadow: var(--glass-rim-strong), var(--shadow-modal);
   isolation: isolate;
+}
+
+.modal-backdrop.open .modal-sheet {
+  backdrop-filter: blur(34px) saturate(195%);
+  -webkit-backdrop-filter: blur(34px) saturate(195%);
 }
 
 .conn-option-card {
@@ -604,6 +622,7 @@ body.mood-safe .ambient-orb-b {
 /* Liquid Glass Pill Badges & Actuator Chips */
 .nav-conn-indicator,
 .actuator-pill,
+.video-spec-pill,
 .btn-theme-icon {
   background: var(--glass-surface);
   backdrop-filter: blur(20px) saturate(180%);
@@ -652,6 +671,8 @@ body.mood-safe .ambient-orb-b {
 /* Translucent Academic Footer */
 .apple-footer {
   contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 210px;
   background: var(--bg-nav);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);

@@ -18,19 +18,24 @@ export class TelemetryChart {
     this.visibility = { jarak: true, air: true, cahaya: true };
     this.thresholds = { jarak: 40, air: 300, cahaya: 600 };
     this.hoverIndex = -1;
-    this.isVisible = true;
+    // Mulai tidak terlihat bila IntersectionObserver tersedia agar refresh tidak merender grafik di bawah lipatan layar
+    this.isVisible = typeof IntersectionObserver === 'undefined';
     this._dirty = true;
     this._drawRafId = null;
     this._hoverRafId = null;
     this._cachedRect = null;
     this._cachedTokens = null;
+    this._lastCssW = 0;
+    this._lastCssH = 0;
     this._pendingClientX = 0;
 
     if (this.canvas) {
       this._bindEvents();
       this._setupResizeObserver();
       this._setupVisibilityObserver();
-      this.draw();
+      if (this.isVisible) {
+        this.draw();
+      }
     }
   }
 
@@ -95,15 +100,23 @@ export class TelemetryChart {
   }
 
   _setupResizeObserver() {
-    const redraw = () => {
+    const redraw = (entries) => {
       this._cachedRect = null;
+      if (Array.isArray(entries) && entries.length > 0) {
+        const box = entries[entries.length - 1].contentRect;
+        const w = Math.round(box.width);
+        const h = Math.round(box.height);
+        if (w <= 0 || h <= 0) return;
+        if (w === this._lastCssW && h === this._lastCssH && !this._dirty) return;
+      }
       this.draw();
     };
     if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
       this.resizeObserver = new ResizeObserver(redraw);
       this.resizeObserver.observe(this.canvas.parentElement);
+    } else {
+      window.addEventListener('resize', redraw, { passive: true });
     }
-    window.addEventListener('resize', redraw, { passive: true });
   }
 
   _setupVisibilityObserver() {
@@ -119,7 +132,7 @@ export class TelemetryChart {
           this.draw();
         }
       },
-      { rootMargin: '80px 0px', threshold: 0.01 }
+      { rootMargin: '180px 0px', threshold: 0.01 }
     );
     this.visibilityObserver.observe(target);
   }
@@ -269,6 +282,8 @@ export class TelemetryChart {
     this._dirty = false;
     const cssW = Math.max(parent ? parent.clientWidth : 600, 220);
     const cssH = Math.max(parent ? parent.clientHeight : 260, 160);
+    this._lastCssW = Math.round(cssW);
+    this._lastCssH = Math.round(cssH);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     if (

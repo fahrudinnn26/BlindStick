@@ -19,7 +19,6 @@ import { ConnectionManager } from './connections.js';
 import { NotificationGateway, getModeLabelMeta } from './notifications.js';
 import { VoiceAssistant } from './voice.js';
 import { TelemetryChart } from './charts.js';
-import { DigitalTwinScene } from './scene3d.js';
 import { TeamSection } from './team.js';
 import {
   NavbarScrollSpy,
@@ -63,10 +62,126 @@ const appState = {
 };
 
 // ============================================================================
+// DEFERRED THREE.JS CONTROLLER (ZERO-BLOCKING FIRST PAINT & VIDEO GPU SYNC)
+// ============================================================================
+function createDeferredTwinScene(hostEl, stageEl) {
+  let instance = null;
+  let loadingPromise = null;
+  let queuedTheme = storage.get(STORAGE_KEYS.uiTheme, 'dark') === 'light' ? 'light' : 'dark';
+  let queuedAutoRotate = false;
+  let queuedPausedByVideo = false;
+  let queuedResetCamera = false;
+  const queuedState = {};
+
+  const markStageReady = () => {
+    stageEl?.classList.add('is-3d-ready');
+  };
+
+  const mountNow = () => {
+    if (instance || loadingPromise || !hostEl) return loadingPromise;
+    loadingPromise = import('./scene3d.js')
+      .then(({ DigitalTwinScene }) => {
+        instance = new DigitalTwinScene(hostEl, {
+          immediate: true,
+          initialTheme: queuedTheme,
+          initialAutoRotate: queuedAutoRotate,
+          initialPausedByVideo: queuedPausedByVideo,
+          initialState: queuedState,
+          onReady: markStageReady,
+        });
+        if (queuedResetCamera) {
+          queuedResetCamera = false;
+          instance.resetCamera();
+        }
+        return instance;
+      })
+      .catch((err) => {
+        loadingPromise = null;
+        markStageReady();
+        if (hostEl) {
+          hostEl.innerHTML = `
+            <div class="stage-fallback">
+              <div>
+                <strong>Tampilan 3D tidak dapat dimuat.</strong><br/>
+                <span>${err?.message || 'Periksa koneksi internet untuk memuat modul WebGL.'}</span>
+              </div>
+            </div>`;
+        }
+        return null;
+      });
+    return loadingPromise;
+  };
+
+  const scheduleMount = () => {
+    if (!hostEl) return;
+    // Biarkan Hero + navbar + teks selesai first paint terlebih dahulu baru muat Three.js
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        window.setTimeout(() => {
+          const trigger = () => {
+            if (!queuedPausedByVideo) {
+              mountNow();
+            }
+          };
+          if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(trigger, { timeout: 400 });
+          } else {
+            trigger();
+          }
+        }, 120);
+      });
+    });
+  };
+
+  return {
+    scheduleMount,
+    setTheme(theme) {
+      queuedTheme = theme === 'light' ? 'light' : 'dark';
+      instance?.setTheme(queuedTheme);
+    },
+    updateState(nextState) {
+      Object.assign(queuedState, nextState);
+      instance?.updateState(nextState);
+    },
+    setPausedByVideo(paused) {
+      queuedPausedByVideo = Boolean(paused);
+      if (instance) {
+        instance.setPausedByVideo(queuedPausedByVideo);
+      } else if (!queuedPausedByVideo && !loadingPromise) {
+        mountNow();
+      }
+    },
+    toggleAutoRotate() {
+      if (instance) {
+        queuedAutoRotate = instance.toggleAutoRotate();
+        return queuedAutoRotate;
+      }
+      queuedAutoRotate = !queuedAutoRotate;
+      mountNow();
+      return queuedAutoRotate;
+    },
+    resetCamera() {
+      if (instance) {
+        instance.resetCamera();
+      } else {
+        queuedResetCamera = true;
+        mountNow();
+      }
+    },
+    isPausedByVideo() {
+      return instance ? instance.isPausedByVideo : queuedPausedByVideo;
+    },
+    isMounted() {
+      return Boolean(instance && instance.ready);
+    },
+  };
+}
+
+// ============================================================================
 // INISIALISASI MODUL INTI
 // ============================================================================
 const chart = new TelemetryChart(el('liveChart'), { maxPoints: 48 });
-const twinScene = new DigitalTwinScene(el('twinCanvasHost'));
+const twinScene = createDeferredTwinScene(el('twinCanvasHost'), el('heroStage'));
 const numberAnimator = new SmoothNumberAnimator(300);
 const segmentedIndicator = new SegmentedIndicator(el('hubSegmented'));
 const navScrollSpy = new NavbarScrollSpy(el('mainNavLinks'), {
@@ -83,6 +198,7 @@ const notifGateway = new NotificationGateway({
 });
 
 const voiceAssistant = new VoiceAssistant({
+  deferVoices: true,
   onVoicesLoaded: (sortedVoices, selectedName) => renderVoiceSelect(sortedVoices, selectedName),
   onSpeechStatus: (text, isSpeaking) => {
     const box = el('voiceLiveBox');
@@ -126,21 +242,22 @@ const teamSection = new TeamSection({
   modalEl: el('teamModal'),
   modalBodyEl: el('teamModalBody'),
   modalCloseBtn: el('teamModalClose'),
-  onAfterRender: () => {
-    initGlassSheen('[data-glass-sheen]');
-  },
 });
 
 // ============================================================================
 // TEMA UI (CARBON DARK <-> WARM CERAMIC LIGHT)
 // ============================================================================
-function applyUiTheme(theme, animate = false) {
+function applyUiTheme(theme, animate = false, { persist = true } = {}) {
   const valid = theme === 'light' ? 'light' : 'dark';
   if (animate) triggerThemeTransition(360);
 
   appState.uiTheme = valid;
-  document.documentElement.setAttribute('data-theme', valid);
-  storage.set(STORAGE_KEYS.uiTheme, valid);
+  if (document.documentElement.getAttribute('data-theme') !== valid) {
+    document.documentElement.setAttribute('data-theme', valid);
+  }
+  if (persist) {
+    storage.set(STORAGE_KEYS.uiTheme, valid);
+  }
 
   const iconSun = el('iconThemeSun');
   const iconMoon = el('iconThemeMoon');
@@ -200,11 +317,20 @@ function setHubTab(tabName) {
   navScrollSpy.syncHubTab(valid);
 
   window.requestAnimationFrame(() => {
-    segmentedIndicator.sync();
+    segmentedIndicator.scheduleSync();
     if (valid === 'telemetry') {
       chart.draw();
     }
   });
+}
+
+function setMobileNavOpen(isOpen) {
+  const sheet = el('mobileNavSheet');
+  const btn = el('btnMobileNav');
+  if (!sheet) return;
+  sheet.classList.toggle('open', isOpen);
+  sheet.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+  btn?.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
 }
 
 function navigateToTarget(targetId, optionalHubTab = null, navKey = null) {
@@ -218,13 +344,119 @@ function navigateToTarget(targetId, optionalHubTab = null, navKey = null) {
   if (target) {
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  el('mobileNavSheet')?.classList.remove('open');
+  setMobileNavOpen(false);
+}
+
+// ============================================================================
+// VIDEO PENGENALAN PRODUK (ZERO-LAG PRELOAD + KOORDINASI GPU 3D OTOMATIS)
+// ============================================================================
+function startIntroVideoPlayback() {
+  const video = el('introVideo');
+  const overlay = el('videoPlayOverlay');
+  if (!video) return;
+
+  if (video.ended) {
+    video.currentTime = 0;
+  }
+  video.controls = true;
+  video.muted = false;
+  overlay?.classList.add('is-hidden');
+
+  const playPromise = video.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(() => {
+      // Fallback bila browser memblokir playback bersuara tanpa interaksi langsung
+      video.controls = false;
+      overlay?.classList.remove('is-hidden');
+    });
+  }
+}
+
+function initIntroVideoShowcase() {
+  const video = el('introVideo');
+  const overlay = el('videoPlayOverlay');
+  const playBtn = el('btnPlayIntroVideo');
+  const playCaption = el('videoPlayCaption');
+  const card = el('videoShowcaseCard');
+  const specPill = el('videoSpecPill');
+  const specLabel = el('videoSpecLabel');
+  const gpuHint = el('videoGpuHint');
+  const heroWatchBtn = el('btnHeroWatchIntro');
+
+  if (!video) return;
+
+  // Sembunyikan kontrol bawaan hanya saat overlay tombol Play kustom masih tampil (zero overlap di poster)
+  video.controls = false;
+
+  const setPlayingVisual = (isPlaying, { isEnded = false, isError = false } = {}) => {
+    document.body.classList.toggle('video-playing', isPlaying);
+    card?.classList.toggle('is-playing', isPlaying);
+    specPill?.classList.toggle('is-playing', isPlaying);
+    twinScene.setPausedByVideo(isPlaying);
+
+    if (specLabel) {
+      specLabel.textContent = isPlaying
+        ? 'Sedang Diputar • 60 FPS'
+        : 'Pengenalan Alat & Dashboard • 60 FPS';
+    }
+
+    if (gpuHint) {
+      if (isError) {
+        gpuHint.textContent = 'Gagal memuat video · Coba klik putar kembali';
+      } else if (isPlaying) {
+        gpuHint.textContent = 'Memutar 60 FPS · Render 3D dijeda otomatis';
+      } else if (isEnded) {
+        gpuHint.textContent = 'Selesai diputar · Render 3D siap aktif';
+      } else {
+        gpuHint.textContent = 'Dijeda · Render 3D siap aktif di viewport';
+      }
+    }
+
+    if (isPlaying) {
+      video.controls = true;
+      overlay?.classList.add('is-hidden');
+    } else if (isEnded || isError) {
+      video.controls = false;
+      if (playCaption) {
+        playCaption.textContent = isEnded ? 'Putar Ulang Pengenalan' : 'Putar Video Pengenalan';
+      }
+      overlay?.classList.remove('is-hidden');
+    }
+  };
+
+  overlay?.addEventListener('click', (e) => {
+    e.preventDefault();
+    startIntroVideoPlayback();
+  });
+
+  playBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    startIntroVideoPlayback();
+  });
+
+  heroWatchBtn?.addEventListener('click', () => {
+    navigateToTarget('pengenalan', null, 'pengenalan');
+    startIntroVideoPlayback();
+  });
+
+  video.addEventListener('play', () => setPlayingVisual(true));
+  video.addEventListener('playing', () => setPlayingVisual(true));
+  video.addEventListener('pause', () => {
+    if (!video.ended) setPlayingVisual(false);
+  });
+  video.addEventListener('ended', () => {
+    setPlayingVisual(false, { isEnded: true });
+  });
+  video.addEventListener('error', () => {
+    setPlayingVisual(false, { isError: true });
+  });
 }
 
 // ============================================================================
 // STATUS KONEKSI, DYNAMIC ISLAND & STAGE HUD
 // ============================================================================
-function handleConnectionUI(mode) {
+function handleConnectionUI(mode, _label = '', { silentIsland = false } = {}) {
   const navPill = el('connBadge');
   const navText = el('connBadgeText');
   const navBtn = el('btnOpenConnModal');
@@ -283,7 +515,7 @@ function handleConnectionUI(mode) {
     navText.textContent = 'Belum Tersambung';
     stageLiveLabel.textContent = 'Belum Tersambung';
     stageLiveDot.style.background = 'var(--text-tertiary)';
-    updateDynamicIsland('idle', 'Belum Tersambung', '');
+    updateDynamicIsland('idle', 'Belum Tersambung', '', silentIsland);
     el('heroStage').classList.remove('stage-night');
     clearThresholdSyncTimers();
     appState.lastSyncedSignature = '';
@@ -322,7 +554,7 @@ function updateNotifModeBadge(mode) {
   textEl.textContent = meta.uiLabel;
 }
 
-function updateDynamicIsland(stateKey, title, meta = '') {
+function updateDynamicIsland(stateKey, title, meta = '', silent = false) {
   const island = el('dynamicIsland');
   const textEl = el('islandStatusText');
   const metaEl = el('islandMetaText');
@@ -342,7 +574,7 @@ function updateDynamicIsland(stateKey, title, meta = '') {
     sepEl.style.display = meta ? 'inline-block' : 'none';
   }
 
-  morphDynamicIsland(island, stateKey);
+  morphDynamicIsland(island, stateKey, silent);
 }
 
 // ============================================================================
@@ -612,7 +844,7 @@ function handleSerialAck(ack) {
   }
 }
 
-function syncSensorCardsUI() {
+function syncSensorCardsUI({ persist = true } = {}) {
   const uOn = el('toggleUltrasonic').checked;
   const wOn = el('toggleWater').checked;
   const lOn = el('toggleLdr').checked;
@@ -630,10 +862,12 @@ function syncSensorCardsUI() {
     appState.crosstalkStreak = 0;
   }
 
-  storage.set(STORAGE_KEYS.enUltrasonic, uOn ? '1' : '0');
-  storage.set(STORAGE_KEYS.enWater, wOn ? '1' : '0');
-  storage.set(STORAGE_KEYS.enLdr, lOn ? '1' : '0');
-  storage.set(STORAGE_KEYS.swapAnalog, swapped ? '1' : '0');
+  if (persist) {
+    storage.set(STORAGE_KEYS.enUltrasonic, uOn ? '1' : '0');
+    storage.set(STORAGE_KEYS.enWater, wOn ? '1' : '0');
+    storage.set(STORAGE_KEYS.enLdr, lOn ? '1' : '0');
+    storage.set(STORAGE_KEYS.swapAnalog, swapped ? '1' : '0');
+  }
 
   chart.setVisibility({ jarak: uOn, air: wOn, cahaya: lOn });
   twinScene.updateState({ uOn, wOn, lOn });
@@ -1044,7 +1278,7 @@ function renderLogTable() {
     appState.lastLogCountText = countText;
     tabCount.textContent = countText;
     if (lengthChanged) {
-      segmentedIndicator.sync(true);
+      segmentedIndicator.scheduleSync(true);
     }
   }
 
@@ -1157,7 +1391,13 @@ function bindEvents() {
 
   // Mobile nav toggle
   el('btnMobileNav')?.addEventListener('click', () => {
-    el('mobileNavSheet')?.classList.toggle('open');
+    const isOpen = !el('mobileNavSheet')?.classList.contains('open');
+    setMobileNavOpen(isOpen);
+  });
+
+  // Jeda drift ambient orb saat tab browser tidak aktif
+  document.addEventListener('visibilitychange', () => {
+    document.body.classList.toggle('page-hidden', document.hidden);
   });
 
   // Theme Toggle (Dark Carbon <-> Warm Ceramic Light)
@@ -1176,6 +1416,7 @@ function bindEvents() {
     if (e.key === 'Escape') {
       closeConnectionModal();
       teamSection.closeModal();
+      setMobileNavOpen(false);
     }
   });
 
@@ -1282,7 +1523,7 @@ function bindEvents() {
 
   // Switch Sensor, Tukar Pin A0/A1 & Aksi Cepat Floating Pin
   ['toggleUltrasonic', 'toggleWater', 'toggleLdr', 'swapAnalogPins'].forEach((id) => {
-    el(id)?.addEventListener('change', syncSensorCardsUI);
+    el(id)?.addEventListener('change', () => syncSensorCardsUI());
   });
   el('btnQuickDisableWater')?.addEventListener('click', () => {
     el('toggleWater').checked = false;
@@ -1463,7 +1704,7 @@ function bindEvents() {
 // BOOTSTRAP KONFIGURASI AWAL
 // ============================================================================
 function hydrateSavedConfig() {
-  applyUiTheme(storage.get(STORAGE_KEYS.uiTheme, 'dark'), false);
+  applyUiTheme(storage.get(STORAGE_KEYS.uiTheme, 'dark'), false, { persist: false });
 
   // Peringatan WA & Telegram
   const nc = notifGateway.getConfig();
@@ -1517,20 +1758,40 @@ function hydrateSavedConfig() {
   el('toggleLdr').checked = storage.getBool(STORAGE_KEYS.enLdr, true);
   el('swapAnalogPins').checked = storage.getBool(STORAGE_KEYS.swapAnalog, false);
 
-  // Inisialisasi UI & Engine Motion
-  getThresholds();
-  syncSensorCardsUI();
-  handleConnectionUI('offline');
+  // Inisialisasi UI & Engine Motion (nol tulis ulang localStorage & nol render grafik ganda saat refresh)
+  const initialThresholds = getThresholds();
+  syncSensorCardsUI({ persist: false });
+  handleConnectionUI('offline', '', { silentIsland: true });
   setHubTab('telemetry');
-  voiceAssistant.evaluateLdrHysteresis(200, getThresholds().gelap, el('toggleLdr').checked, Date.now());
-  renderSessionMetrics();
+  voiceAssistant.evaluateLdrHysteresis(
+    200,
+    initialThresholds.gelap,
+    el('toggleLdr').checked,
+    Date.now()
+  );
   renderLogTable();
 
+  initIntroVideoShowcase();
   initHeroChoreoCleanup();
   initGlassSheen();
   initMagneticButtons();
   initScrollReveal();
   initNavbarScroll(el('appleNav'));
+
+  // Aktifkan ambient mesh drift, suara TTS, dan Three.js 3D setelah first paint selesai
+  window.requestAnimationFrame(() => {
+    document.body.classList.toggle('page-hidden', document.hidden);
+    document.body.classList.add('ambient-ready');
+  });
+
+  const bootVoices = () => voiceAssistant.initVoices();
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(bootVoices, { timeout: 600 });
+  } else {
+    window.setTimeout(bootVoices, 220);
+  }
+
+  twinScene.scheduleMount();
 }
 
 bindEvents();

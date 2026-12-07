@@ -8,14 +8,29 @@
    -------------------------------------------------------------------------- */
 .ambient-orb-a {
   animation: orbDriftA 30s ease-in-out infinite alternate;
+  animation-play-state: paused;
 }
 
 .ambient-orb-b {
   animation: orbDriftB 36s ease-in-out infinite alternate;
+  animation-play-state: paused;
 }
 
 .ambient-orb-c {
   animation: orbDriftC 32s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+/* Aktifkan drift ambient setelah first paint agar tidak berebut GPU saat refresh */
+body.ambient-ready:not(.video-playing):not(.page-hidden) .ambient-orb-a,
+body.ambient-ready:not(.video-playing):not(.page-hidden) .ambient-orb-b,
+body.ambient-ready:not(.video-playing):not(.page-hidden) .ambient-orb-c {
+  animation-play-state: running;
+}
+
+@keyframes stagePulse {
+  0%, 100% { transform: scale(1); opacity: 0.45; }
+  50% { transform: scale(1.35); opacity: 1; }
 }
 
 @keyframes orbDriftA {
@@ -41,8 +56,8 @@
    -------------------------------------------------------------------------- */
 .hero-choreo {
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
-  animation: heroRiseGpu 680ms var(--ease-apple) forwards;
+  transform: translate3d(0, 14px, 0);
+  animation: heroRiseGpu 540ms var(--ease-apple) forwards;
   animation-delay: var(--hero-delay, 0ms);
   will-change: opacity, transform;
 }
@@ -52,15 +67,15 @@
 }
 
 .hero-stage.hero-choreo {
-  transform: translate3d(0, 20px, 0) scale(0.986);
-  animation: heroStageRevealGpu 820ms var(--ease-apple) forwards;
-  animation-delay: var(--hero-delay, 320ms);
+  transform: translate3d(0, 16px, 0) scale(0.99);
+  animation: heroStageRevealGpu 640ms var(--ease-apple) forwards;
+  animation-delay: var(--hero-delay, 195ms);
 }
 
 @keyframes heroRiseGpu {
   0% {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
+    transform: translate3d(0, 14px, 0);
   }
   100% {
     opacity: 1;
@@ -71,7 +86,7 @@
 @keyframes heroStageRevealGpu {
   0% {
     opacity: 0;
-    transform: translate3d(0, 20px, 0) scale(0.986);
+    transform: translate3d(0, 16px, 0) scale(0.99);
   }
   100% {
     opacity: 1;
@@ -162,6 +177,7 @@
 
 .reveal .sensor-bento,
 .reveal .bento-card,
+.reveal .video-showcase-card,
 .reveal .team-card {
   opacity: 0;
   transform: translate3d(0, 18px, 0);
@@ -174,6 +190,7 @@
 
 .reveal.is-visible .sensor-bento,
 .reveal.is-visible .bento-card,
+.reveal.is-visible .video-showcase-card,
 .reveal.is-visible .team-card {
   opacity: 1;
   transform: translate3d(0, 0, 0);
@@ -181,6 +198,7 @@
 
 .reveal.is-visible .sensor-bento:nth-child(1),
 .reveal.is-visible .bento-card:nth-child(1),
+.reveal.is-visible .video-showcase-card,
 .reveal.is-visible .team-card:nth-child(1) { transition-delay: 40ms; }
 .reveal.is-visible .sensor-bento:nth-child(2),
 .reveal.is-visible .bento-card:nth-child(2),
@@ -194,6 +212,7 @@
 /* Once revealed, hover lifts cleanly without entrance delay */
 .reveal.is-visible .sensor-bento.reveal-settled,
 .reveal.is-visible .bento-card.reveal-settled,
+.reveal.is-visible .video-showcase-card.reveal-settled,
 .reveal.is-visible .team-card.reveal-settled {
   transition-delay: 0ms;
 }
@@ -331,6 +350,7 @@
   .ambient-orb-a,
   .ambient-orb-b,
   .ambient-orb-c,
+  .stage-loading-pulse,
   .hero-choreo,
   .hero-stage.hero-choreo,
   .dynamic-island.is-morphing,
@@ -348,6 +368,7 @@
   .reveal,
   .reveal .sensor-bento,
   .reveal .bento-card,
+  .reveal .video-showcase-card,
   .reveal .team-card {
     opacity: 1 !important;
     transform: none !important;
