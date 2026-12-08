@@ -36,6 +36,9 @@
 .video-play-btn:focus-visible,
 .video-fs-close-btn:focus-visible,
 .video-unmute-pill:focus-visible,
+.video-carousel-arrow:focus-visible,
+.video-track-pill:focus-visible,
+.video-carousel-dot:focus-visible,
 .team-card:focus-visible,
 .ios-switch input:focus-visible + .ios-switch-track {
   outline: none;
@@ -744,6 +747,175 @@ body.video-fs-scroll-lock {
   height: 100%;
   object-fit: cover;
   background: #07080B;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 220ms var(--ease-apple),
+    transform 260ms var(--ease-apple);
+}
+
+.video-stage-frame.is-switching .intro-video-el {
+  opacity: 0;
+  transform: scale(0.988);
+}
+
+.video-stage-frame.is-switching.is-switching-next .intro-video-el {
+  transform: translate3d(-14px, 0, 0) scale(0.99);
+}
+
+.video-stage-frame.is-switching.is-switching-prev .intro-video-el {
+  transform: translate3d(14px, 0, 0) scale(0.99);
+}
+
+.video-stage-frame.is-switching .video-play-overlay {
+  opacity: 0;
+}
+
+/* Badge Slide di Layar Penuh (Hanya tampil saat fullscreen aktif) */
+.video-fs-slide-badge {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 220px);
+  padding: 7px 15px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(14, 15, 20, 0.68);
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  color: #FAFAFA;
+  font-size: 0.76rem;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 10px 26px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+}
+
+.video-fs-slide-num {
+  color: #38BDF8;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.video-fs-slide-sep {
+  opacity: 0.45;
+  flex-shrink: 0;
+}
+
+.video-fs-slide-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-stage-frame.is-fullscreen .video-fs-slide-badge,
+.video-stage-frame:fullscreen .video-fs-slide-badge,
+.video-stage-frame:-webkit-full-screen .video-fs-slide-badge {
+  display: inline-flex;
+}
+
+/* Tombol Panah Prev / Next Liquid Glass (Posisi tengah kiri-kanan, aman dari timeline & play disc) */
+.video-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translate3d(0, -50%, 0);
+  z-index: 6;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(
+    148deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.04) 54%,
+    rgba(255, 255, 255, 0.09) 100%
+  ), rgba(14, 15, 20, 0.62);
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  color: #FAFAFA;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 28px -6px rgba(0, 0, 0, 0.50);
+  opacity: 0.94;
+  transition:
+    opacity 240ms var(--ease-apple),
+    transform 240ms var(--ease-apple),
+    background-color 220ms var(--ease-apple),
+    border-color 220ms var(--ease-apple),
+    box-shadow 220ms var(--ease-apple);
+}
+
+.video-carousel-prev {
+  left: 16px;
+}
+
+.video-carousel-next {
+  right: 16px;
+}
+
+.video-carousel-arrow svg {
+  width: 20px;
+  height: 20px;
+  transition: transform 220ms var(--ease-apple);
+}
+
+.video-carousel-prev svg {
+  transform: translateX(-1px);
+}
+
+.video-carousel-next svg {
+  transform: translateX(1px);
+}
+
+.video-carousel-arrow:hover {
+  opacity: 1;
+  background-color: rgba(24, 26, 34, 0.84);
+  border-color: rgba(56, 189, 248, 0.62);
+  transform: translate3d(0, -50%, 0) scale(1.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 14px 32px -6px rgba(0, 0, 0, 0.58),
+    0 0 0 1px rgba(56, 189, 248, 0.22);
+}
+
+.video-carousel-prev:hover svg {
+  transform: translateX(-2.5px);
+}
+
+.video-carousel-next:hover svg {
+  transform: translateX(2.5px);
+}
+
+.video-carousel-arrow:active {
+  transform: translate3d(0, -50%, 0) scale(0.95);
+}
+
+/* Redup halus saat video sedang diputar agar tidak mengganggu tontonan, terang kembali saat diarahkan kursor */
+.video-showcase-card.is-playing .video-carousel-arrow {
+  opacity: 0.46;
+}
+
+.video-stage-frame:hover .video-carousel-arrow,
+.video-carousel-arrow:hover,
+.video-carousel-arrow:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .video-showcase-card.is-playing .video-carousel-arrow {
+    opacity: 0.78;
+  }
 }
 
 .video-play-overlay {
@@ -873,6 +1045,176 @@ body.video-fs-scroll-lock {
 .video-play-overlay:hover .video-play-caption {
   transform: translate3d(0, 2px, 0);
   background: rgba(18, 18, 24, 0.78);
+}
+
+/* Bar Navigasi Carousel Video: Label Judul/Nomor (1/2, 2/2) + Indikator Dots */
+.video-carousel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  padding: 2px 10px 10px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.video-carousel-tracks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.video-track-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px 6px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-grouped);
+  color: var(--text-secondary);
+  font-size: 0.77rem;
+  font-weight: 540;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  max-width: 100%;
+  transition:
+    background-color 220ms var(--ease-apple),
+    border-color 220ms var(--ease-apple),
+    color 220ms var(--ease-apple),
+    transform 200ms var(--ease-apple),
+    box-shadow 220ms var(--ease-apple);
+}
+
+.video-track-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  transform: translate3d(0, -1px, 0);
+}
+
+.video-track-pill:active {
+  transform: scale(0.98);
+}
+
+.video-track-pill.active {
+  background: var(--sem-sky-soft);
+  border-color: var(--sem-sky-border);
+  color: var(--text-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 6px 16px -8px var(--sem-sky-glow);
+}
+
+[data-theme="light"] .video-track-pill.active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 6px 16px -8px rgba(14, 165, 233, 0.28);
+}
+
+.video-track-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-track);
+  color: var(--text-secondary);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+  transition: background-color 220ms var(--ease-apple), color 220ms var(--ease-apple);
+}
+
+.video-track-pill.active .video-track-num {
+  background: var(--sem-sky);
+  color: #FFFFFF;
+}
+
+.video-track-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-track-dur {
+  font-size: 0.69rem;
+  font-weight: 560;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.video-track-pill.active .video-track-dur {
+  color: var(--sem-sky-text);
+}
+
+.video-carousel-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.video-carousel-counter {
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
+.video-carousel-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-grouped);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="light"] .video-carousel-dots {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.video-carousel-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--text-tertiary);
+  opacity: 0.45;
+  cursor: pointer;
+  transition:
+    width 300ms var(--ease-apple),
+    background-color 240ms var(--ease-apple),
+    opacity 220ms var(--ease-apple),
+    transform 200ms var(--ease-apple);
+}
+
+/* Memperluas area sentuh/klik secara halus tanpa merusak ukuran visual dot */
+.video-carousel-dot::before {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.video-carousel-dot:hover {
+  opacity: 0.88;
+  transform: scale(1.12);
+}
+
+.video-carousel-dot.active {
+  width: 24px;
+  background: var(--sem-sky);
+  opacity: 1;
+  box-shadow: 0 0 10px var(--sem-sky-glow);
 }
 
 .video-showcase-foot {
@@ -2624,6 +2966,65 @@ table.activity-table tbody tr:hover {
 
   .video-unmute-pill {
     left: 10px;
+  }
+
+  .video-fs-slide-badge {
+    top: 10px;
+    padding: 5px 11px;
+    font-size: 0.70rem;
+    max-width: calc(100% - 172px);
+  }
+
+  .video-carousel-arrow {
+    width: 36px;
+    height: 36px;
+  }
+
+  .video-carousel-prev {
+    left: 10px;
+  }
+
+  .video-carousel-next {
+    right: 10px;
+  }
+
+  .video-carousel-arrow svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .video-carousel-bar {
+    padding: 2px 6px 8px;
+    gap: 8px 10px;
+  }
+
+  .video-carousel-tracks {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .video-track-pill {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    justify-content: flex-start;
+    padding: 6px 10px 6px 7px;
+    font-size: 0.72rem;
+    gap: 6px;
+  }
+
+  .video-track-num {
+    padding: 2px 6px;
+    font-size: 0.65rem;
+  }
+
+  .video-track-dur {
+    display: none;
+  }
+
+  .video-carousel-status {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
   }
 
   .video-stage-frame.is-modal-fs {

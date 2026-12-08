@@ -239,9 +239,9 @@
     <section id="pengenalan" class="section-block section-deferred reveal" aria-labelledby="introVideoTitle">
       <div class="section-header">
         <div>
-          <span class="section-kicker section-kicker-sky">Showcase Produk &bull; 0:57</span>
+          <span id="videoSectionKicker" class="section-kicker section-kicker-sky">Showcase Produk &bull; 0:57</span>
           <h2 id="introVideoTitle" class="section-title">Video Pengenalan Alat &amp; Dashboard</h2>
-          <p class="section-subtitle">Lihat cara Smart Blind Stick mendeteksi halangan, genangan air, dan cahaya gelap sekaligus tersinkron secara langsung dengan dashboard web.</p>
+          <p id="videoSectionSubtitle" class="section-subtitle">Lihat cara Smart Blind Stick mendeteksi halangan, genangan air, dan cahaya gelap sekaligus tersinkron secara langsung dengan dashboard web.</p>
         </div>
       </div>
 
@@ -250,15 +250,47 @@
           <video
             id="introVideo"
             class="intro-video-el"
-            preload="none"
+            preload="metadata"
             poster="./assets/video/intro-poster.webp"
             playsinline
             controls
-            aria-label="Video pengenalan alat dan dashboard Smart Blind Stick"
+            aria-label="Video 1 dari 2: Pengenalan alat dan dashboard Smart Blind Stick"
           >
-            <source src="./assets/video/smart-blind-stick-intro.mp4" type="video/mp4" />
+            <source id="introVideoSource" src="./assets/video/smart-blind-stick-intro.mp4" type="video/mp4" />
             Browser Anda belum mendukung pemutaran video HTML5 MP4.
           </video>
+
+          <!-- Indikator Judul Slide (Hanya tampil saat mode layar penuh aktif) -->
+          <div id="videoFsSlideBadge" class="video-fs-slide-badge" aria-hidden="true">
+            <span id="videoFsSlideNum" class="video-fs-slide-num tabular-nums">1 / 2</span>
+            <span class="video-fs-slide-sep">&middot;</span>
+            <span id="videoFsSlideTitle" class="video-fs-slide-title">Pengenalan Alat &amp; Dashboard</span>
+          </div>
+
+          <!-- Tombol Navigasi Carousel Kiri / Kanan (Liquid Glass — posisi tengah aman dari kontrol timeline) -->
+          <button
+            type="button"
+            id="btnVideoPrev"
+            class="video-carousel-arrow video-carousel-prev"
+            aria-label="Video sebelumnya"
+            title="Video sebelumnya"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            id="btnVideoNext"
+            class="video-carousel-arrow video-carousel-next"
+            aria-label="Video berikutnya"
+            title="Video berikutnya"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
 
           <!-- Tombol Tutup Fullscreen (Hanya tampil saat mode layar penuh aktif) -->
           <button
@@ -310,8 +342,31 @@
           </div>
         </div>
 
+        <!-- Bar Navigasi Carousel: Label Judul & Nomor (1/2, 2/2) + Indikator Dots Klik Langsung -->
+        <div id="videoCarouselBar" class="video-carousel-bar" aria-label="Navigasi daftar video showcase">
+          <div id="videoCarouselTracks" class="video-carousel-tracks" role="tablist" aria-label="Pilih video showcase">
+            <button type="button" class="video-track-pill active" role="tab" aria-selected="true" data-video-index="0">
+              <span class="video-track-num tabular-nums">1 / 2</span>
+              <span class="video-track-title">Pengenalan Alat &amp; Dashboard</span>
+              <span class="video-track-dur tabular-nums">0:57</span>
+            </button>
+            <button type="button" class="video-track-pill" role="tab" aria-selected="false" data-video-index="1">
+              <span class="video-track-num tabular-nums">2 / 2</span>
+              <span class="video-track-title">Arsitektur &amp; Demo Fitur</span>
+              <span class="video-track-dur tabular-nums">1:05</span>
+            </button>
+          </div>
+          <div class="video-carousel-status">
+            <span id="videoCarouselCounter" class="video-carousel-counter tabular-nums" aria-live="polite">1 / 2</span>
+            <div id="videoCarouselDots" class="video-carousel-dots" role="group" aria-label="Indikator slide video">
+              <button type="button" class="video-carousel-dot active" data-video-index="0" aria-label="Pilih Video 1 dari 2: Pengenalan Alat &amp; Dashboard" aria-current="true"></button>
+              <button type="button" class="video-carousel-dot" data-video-index="1" aria-label="Pilih Video 2 dari 2: Arsitektur &amp; Demo Fitur" aria-current="false"></button>
+            </div>
+          </div>
+        </div>
+
         <div class="video-showcase-foot">
-          <div class="video-highlights">
+          <div id="videoHighlights" class="video-highlights">
             <span class="video-highlight-item"><i class="legend-dot" style="background: var(--sem-sky);"></i>Ultrasonik HC-SR04</span>
             <span class="video-highlight-item"><i class="legend-dot" style="background: var(--sem-coral);"></i>Deteksi Genangan Air</span>
             <span class="video-highlight-item"><i class="legend-dot" style="background: var(--sem-amber);"></i>Lampu LED &amp; LDR Otomatis</span>

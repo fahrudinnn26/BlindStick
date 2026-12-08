@@ -420,11 +420,58 @@ function getNativeFullscreenElement() {
   );
 }
 
+// ============================================================================
+// PLAYLIST VIDEO SHOWCASE (Modular — tambah item baru di sini untuk Video 3+)
+// ============================================================================
+const VIDEO_PLAYLIST = [
+  {
+    id: 'intro',
+    shortTitle: 'Pengenalan Alat & Dashboard',
+    duration: '0:57',
+    kicker: 'Showcase Produk • 0:57',
+    subtitle:
+      'Lihat cara Smart Blind Stick mendeteksi halangan, genangan air, dan cahaya gelap sekaligus tersinkron secara langsung dengan dashboard web.',
+    src: './assets/video/smart-blind-stick-intro.mp4',
+    poster: './assets/video/intro-poster.webp',
+    ariaLabel: 'Video 1 dari 2: Pengenalan alat dan dashboard Smart Blind Stick',
+    playAriaLabel: 'Putar video pengenalan Smart Blind Stick dengan suara',
+    playCaption: 'Putar Video Pengenalan',
+    replayCaption: 'Putar Ulang Pengenalan',
+    highlights: [
+      { label: 'Ultrasonik HC-SR04', color: 'var(--sem-sky)' },
+      { label: 'Deteksi Genangan Air', color: 'var(--sem-coral)' },
+      { label: 'Lampu LED & LDR Otomatis', color: 'var(--sem-amber)' },
+    ],
+  },
+  {
+    id: 'final',
+    shortTitle: 'Arsitektur & Demo Fitur',
+    duration: '1:05',
+    kicker: 'Showcase Final • 1:05',
+    subtitle:
+      'Telusuri arsitektur Arduino Uno R3, simulasi 3D Studio interaktif, tiga jalur konektivitas (USB, MQTT, Simulasi), dan skenario pemakaian harian.',
+    src: './assets/video/smart-blind-stick-final.mp4',
+    poster: './assets/video/final-poster.webp',
+    ariaLabel: 'Video 2 dari 2: Showcase arsitektur dan demo fitur Smart Blind Stick',
+    playAriaLabel: 'Putar video showcase arsitektur dan demo fitur Smart Blind Stick dengan suara',
+    playCaption: 'Putar Video Showcase Final',
+    replayCaption: 'Putar Ulang Showcase Final',
+    highlights: [
+      { label: 'Arsitektur Arduino Uno R3', color: 'var(--sem-sky)' },
+      { label: '3D Studio Interaktif', color: 'var(--sem-violet)' },
+      { label: 'USB, MQTT & Mode Simulasi', color: 'var(--sem-emerald)' },
+    ],
+  },
+];
+
 function initIntroVideoShowcase() {
   const section = el('pengenalan');
+  const sectionKicker = el('videoSectionKicker');
+  const sectionSubtitle = el('videoSectionSubtitle');
   const card = el('videoShowcaseCard');
   const frame = el('videoStageFrame');
   const video = el('introVideo');
+  const videoSource = el('introVideoSource');
   const overlay = el('videoPlayOverlay');
   const playBtn = el('btnPlayIntroVideo');
   const playCaption = el('videoPlayCaption');
@@ -438,12 +485,23 @@ function initIntroVideoShowcase() {
   const openFsBtn = el('btnVideoOpenFs');
   const fsModal = el('videoFsModal');
   const fsModalSlot = el('videoFsModalSlot');
+  const prevBtn = el('btnVideoPrev');
+  const nextBtn = el('btnVideoNext');
+  const carouselBar = el('videoCarouselBar');
+  const carouselTracksEl = el('videoCarouselTracks');
+  const carouselDotsEl = el('videoCarouselDots');
+  const carouselCounterEl = el('videoCarouselCounter');
+  const highlightsEl = el('videoHighlights');
+  const fsSlideNumEl = el('videoFsSlideNum');
+  const fsSlideTitleEl = el('videoFsSlideTitle');
 
-  if (!video || !frame) return null;
+  if (!video || !frame || !VIDEO_PLAYLIST.length) return null;
 
   const origParent = frame.parentNode;
   const origNextSibling = frame.nextSibling;
 
+  let activeIndex = 0;
+  let switchTimerId = null;
   let isNativeFs = false;
   let isModalFs = false;
   let isOpeningFs = false;
@@ -457,6 +515,10 @@ function initIntroVideoShowcase() {
   let savedScrollY = 0;
   let previousFocusEl = null;
 
+  const getActiveItem = () => VIDEO_PLAYLIST[activeIndex] || VIDEO_PLAYLIST[0];
+  const getDefaultPlayCaption = () => getActiveItem().playCaption || 'Putar Video';
+  const getReplayCaption = () => getActiveItem().replayCaption || 'Putar Ulang Video';
+
   const clearAutoplayRetry = () => {
     if (autoplayRetryTimerId !== null) {
       window.clearTimeout(autoplayRetryTimerId);
@@ -465,6 +527,9 @@ function initIntroVideoShowcase() {
   };
 
   const isFullscreenActive = () => isNativeFs || isModalFs || isOpeningFs;
+
+  // Gunakan preload="metadata" agar loading halaman awal dan perpindahan slide tetap cepat
+  video.preload = 'metadata';
 
   // Sembunyikan kontrol bawaan saat overlay tombol Play kustom masih tampil (zero overlap di poster)
   video.controls = false;
@@ -494,7 +559,7 @@ function initIntroVideoShowcase() {
     }
   };
 
-  const showPlayOverlay = (captionText = 'Putar Video Pengenalan') => {
+  const showPlayOverlay = (captionText = getDefaultPlayCaption()) => {
     video.controls = false;
     if (playCaption) playCaption.textContent = captionText;
     overlay?.classList.remove('is-hidden');
@@ -508,7 +573,7 @@ function initIntroVideoShowcase() {
       video.controls = true;
       overlay?.classList.add('is-hidden');
     } else if (isEnded) {
-      showPlayOverlay('Putar Ulang Pengenalan');
+      showPlayOverlay(getReplayCaption());
     } else if (isError) {
       showPlayOverlay('Gagal Memuat · Coba Lagi');
     }
@@ -526,17 +591,17 @@ function initIntroVideoShowcase() {
       const label =
         caption ||
         (video.ended
-          ? 'Putar Ulang Pengenalan'
+          ? getReplayCaption()
           : video.currentTime > 0.25
           ? 'Lanjutkan Video'
-          : 'Putar Video Pengenalan');
+          : getDefaultPlayCaption());
       showPlayOverlay(label);
     }
   };
 
   const startPlayback = ({ muted = false } = {}) => {
     if (video.preload === 'none') {
-      video.preload = 'auto';
+      video.preload = 'metadata';
     }
     if (video.ended) {
       video.currentTime = 0;
@@ -552,10 +617,181 @@ function initIntroVideoShowcase() {
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => {
-        showPlayOverlay('Putar Video Pengenalan');
+        showPlayOverlay(getDefaultPlayCaption());
         setPlayingVisual(false);
       });
     }
+  };
+
+  // Render dinamis tombol label judul/nomor & dots dari array VIDEO_PLAYLIST
+  const renderCarouselControls = () => {
+    const total = VIDEO_PLAYLIST.length;
+    const hasMultiple = total > 1;
+
+    if (prevBtn) prevBtn.hidden = !hasMultiple;
+    if (nextBtn) nextBtn.hidden = !hasMultiple;
+    if (carouselBar) carouselBar.hidden = !hasMultiple;
+    if (!hasMultiple) return;
+
+    if (carouselTracksEl) {
+      carouselTracksEl.textContent = '';
+      VIDEO_PLAYLIST.forEach((item, idx) => {
+        const isCurrent = idx === activeIndex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isCurrent ? 'video-track-pill active' : 'video-track-pill';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+        btn.dataset.videoIndex = String(idx);
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'video-track-num tabular-nums';
+        numSpan.textContent = `${idx + 1} / ${total}`;
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'video-track-title';
+        titleSpan.textContent = item.shortTitle;
+
+        const durSpan = document.createElement('span');
+        durSpan.className = 'video-track-dur tabular-nums';
+        durSpan.textContent = item.duration;
+
+        btn.append(numSpan, titleSpan, durSpan);
+        carouselTracksEl.appendChild(btn);
+      });
+    }
+
+    if (carouselDotsEl) {
+      carouselDotsEl.textContent = '';
+      VIDEO_PLAYLIST.forEach((item, idx) => {
+        const isCurrent = idx === activeIndex;
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = isCurrent ? 'video-carousel-dot active' : 'video-carousel-dot';
+        dot.dataset.videoIndex = String(idx);
+        dot.setAttribute('aria-label', `Pilih Video ${idx + 1} dari ${total}: ${item.shortTitle}`);
+        dot.title = `${idx + 1} / ${total} · ${item.shortTitle}`;
+        dot.setAttribute('aria-current', isCurrent ? 'true' : 'false');
+        carouselDotsEl.appendChild(dot);
+      });
+    }
+  };
+
+  // Sinkronkan indikator aktif, judul, durasi, highlights, dan metadata aksesibilitas
+  const syncActiveSlideUI = () => {
+    const item = getActiveItem();
+    const total = VIDEO_PLAYLIST.length;
+    const counterText = `${activeIndex + 1} / ${total}`;
+
+    if (sectionKicker) sectionKicker.textContent = item.kicker;
+    if (sectionSubtitle) sectionSubtitle.textContent = item.subtitle;
+    if (carouselCounterEl) carouselCounterEl.textContent = counterText;
+    if (fsSlideNumEl) fsSlideNumEl.textContent = counterText;
+    if (fsSlideTitleEl) fsSlideTitleEl.textContent = item.shortTitle;
+
+    if (playBtn) {
+      playBtn.setAttribute('aria-label', item.playAriaLabel || item.playCaption);
+    }
+
+    if (highlightsEl && Array.isArray(item.highlights)) {
+      highlightsEl.textContent = '';
+      item.highlights.forEach((hl) => {
+        const span = document.createElement('span');
+        span.className = 'video-highlight-item';
+
+        const dot = document.createElement('i');
+        dot.className = 'legend-dot';
+        dot.style.background = hl.color;
+
+        span.append(dot, document.createTextNode(hl.label));
+        highlightsEl.appendChild(span);
+      });
+    }
+
+    carouselTracksEl?.querySelectorAll('.video-track-pill').forEach((btn) => {
+      const isCurrent = Number(btn.dataset.videoIndex) === activeIndex;
+      btn.classList.toggle('active', isCurrent);
+      btn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+    });
+
+    carouselDotsEl?.querySelectorAll('.video-carousel-dot').forEach((dot) => {
+      const isCurrent = Number(dot.dataset.videoIndex) === activeIndex;
+      dot.classList.toggle('active', isCurrent);
+      dot.setAttribute('aria-current', isCurrent ? 'true' : 'false');
+    });
+  };
+
+  const applyVideoMediaSource = (item) => {
+    video.preload = 'metadata';
+    video.poster = item.poster;
+    video.setAttribute('aria-label', item.ariaLabel);
+
+    if (videoSource) {
+      videoSource.setAttribute('src', item.src);
+    } else {
+      video.src = item.src;
+    }
+
+    video.load();
+    showPlayOverlay(item.playCaption);
+    syncAudioUI();
+  };
+
+  /**
+   * Berpindah video di carousel secara halus:
+   * jeda video aktif, transisi fade/glide, perbarui src + poster dengan preload="metadata".
+   */
+  const switchVideo = (targetIndex, { direction = 'next' } = {}) => {
+    const total = VIDEO_PLAYLIST.length;
+    if (total <= 1) return;
+
+    const nextIndex = ((targetIndex % total) + total) % total;
+    if (nextIndex === activeIndex) return;
+
+    if (switchTimerId !== null) {
+      window.clearTimeout(switchTimerId);
+      switchTimerId = null;
+    }
+
+    clearAutoplayRetry();
+    suppressAutoplayUntil = performance.now() + 520;
+    // Biarkan user melihat poster & judul video baru tanpa langsung diinterupsi scroll autoplay muted
+    userManuallyPausedInView = true;
+
+    // 1. Jeda video sebelumnya terlebih dahulu
+    pauseProgrammatically({ revealOverlay: false });
+
+    // 2. Perbarui indeks & indikator UI secara instan
+    activeIndex = nextIndex;
+    const nextItem = getActiveItem();
+    syncActiveSlideUI();
+
+    const reducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reducedMotion) {
+      frame.classList.remove('is-switching', 'is-switching-next', 'is-switching-prev');
+      applyVideoMediaSource(nextItem);
+      return;
+    }
+
+    // 3. Transisi halus keluar -> swap src & poster -> masuk kembali
+    frame.classList.remove('is-switching-next', 'is-switching-prev');
+    frame.classList.add(
+      'is-switching',
+      direction === 'prev' ? 'is-switching-prev' : 'is-switching-next'
+    );
+
+    switchTimerId = window.setTimeout(() => {
+      switchTimerId = null;
+      applyVideoMediaSource(nextItem);
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          frame.classList.remove('is-switching', 'is-switching-next', 'is-switching-prev');
+        });
+      });
+    }, 175);
   };
 
   const maybeAutoplayOnScroll = () => {
@@ -626,10 +862,10 @@ function initIntroVideoShowcase() {
     pauseProgrammatically({
       revealOverlay: true,
       caption: video.ended
-        ? 'Putar Ulang Pengenalan'
+        ? getReplayCaption()
         : video.currentTime > 0.25
         ? 'Lanjutkan Video'
-        : 'Putar Video Pengenalan',
+        : getDefaultPlayCaption(),
     });
 
     if (isModalFs) {
@@ -728,9 +964,9 @@ function initIntroVideoShowcase() {
           // Abaikan jika stream belum seekable
         }
       }
-      pauseProgrammatically({ revealOverlay: true, caption: 'Putar Video Pengenalan' });
+      pauseProgrammatically({ revealOverlay: true, caption: getDefaultPlayCaption() });
     } else if (video.paused) {
-      showPlayOverlay(video.ended ? 'Putar Ulang Pengenalan' : 'Putar Video Pengenalan');
+      showPlayOverlay(video.ended ? getReplayCaption() : getDefaultPlayCaption());
     }
 
     const requestFn =
@@ -801,6 +1037,90 @@ function initIntroVideoShowcase() {
   document.addEventListener('fullscreenchange', onNativeFsChange);
   document.addEventListener('webkitfullscreenchange', onNativeFsChange);
 
+  // Navigasi Carousel: Tombol Prev / Next
+  prevBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    switchVideo(activeIndex - 1, { direction: 'prev' });
+  });
+
+  nextBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    switchVideo(activeIndex + 1, { direction: 'next' });
+  });
+
+  // Navigasi Carousel: Klik langsung pada label judul/nomor video (1 / 2, 2 / 2, dst.)
+  carouselTracksEl?.addEventListener('click', (e) => {
+    const targetBtn = e.target instanceof Element ? e.target.closest('.video-track-pill') : null;
+    if (!targetBtn) return;
+    const targetIdx = Number(targetBtn.dataset.videoIndex);
+    if (Number.isNaN(targetIdx) || targetIdx === activeIndex) return;
+    switchVideo(targetIdx, { direction: targetIdx < activeIndex ? 'prev' : 'next' });
+  });
+
+  // Navigasi Carousel: Klik langsung pada indikator titik (dots)
+  carouselDotsEl?.addEventListener('click', (e) => {
+    const targetDot = e.target instanceof Element ? e.target.closest('.video-carousel-dot') : null;
+    if (!targetDot) return;
+    const targetIdx = Number(targetDot.dataset.videoIndex);
+    if (Number.isNaN(targetIdx) || targetIdx === activeIndex) return;
+    switchVideo(targetIdx, { direction: targetIdx < activeIndex ? 'prev' : 'next' });
+  });
+
+  // Navigasi Keyboard (ArrowLeft / ArrowRight) pada kontrol carousel tanpa mengganggu seek native <video>
+  card?.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (document.activeElement === video) return;
+    const targetEl = e.target instanceof Element ? e.target : null;
+    const onCarouselControl = Boolean(
+      targetEl?.closest(
+        '.video-carousel-arrow, .video-carousel-bar, .video-play-overlay, .video-play-btn'
+      )
+    );
+    if (!onCarouselControl) return;
+    e.preventDefault();
+    if (e.key === 'ArrowLeft') {
+      switchVideo(activeIndex - 1, { direction: 'prev' });
+    } else {
+      switchVideo(activeIndex + 1, { direction: 'next' });
+    }
+  });
+
+  // Gestur geser (swipe) horizontal di perangkat sentuh saat overlay Play aktif
+  let swipeStartX = 0;
+  let swipeStartY = 0;
+  let suppressOverlayClick = false;
+  overlay?.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) return;
+      swipeStartX = e.touches[0].clientX;
+      swipeStartY = e.touches[0].clientY;
+    },
+    { passive: true }
+  );
+  overlay?.addEventListener(
+    'touchend',
+    (e) => {
+      if (e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - swipeStartX;
+      const dy = e.changedTouches[0].clientY - swipeStartY;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        suppressOverlayClick = true;
+        window.setTimeout(() => {
+          suppressOverlayClick = false;
+        }, 320);
+        if (dx < 0) {
+          switchVideo(activeIndex + 1, { direction: 'next' });
+        } else {
+          switchVideo(activeIndex - 1, { direction: 'prev' });
+        }
+      }
+    },
+    { passive: true }
+  );
+
   // Event tombol Hero "Tonton Pengenalan": langsung buka Fullscreen dalam keadaan PAUSED
   heroWatchBtn?.addEventListener('click', (e) => {
     e.preventDefault();
@@ -829,6 +1149,7 @@ function initIntroVideoShowcase() {
   // Klik overlay atau tombol Play: mulai putar BERSUARA atas pilihan user
   overlay?.addEventListener('click', (e) => {
     e.preventDefault();
+    if (suppressOverlayClick) return;
     userManuallyPausedInView = false;
     startPlayback({ muted: false });
   });
@@ -836,6 +1157,7 @@ function initIntroVideoShowcase() {
   playBtn?.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (suppressOverlayClick) return;
     userManuallyPausedInView = false;
     startPlayback({ muted: false });
   });
@@ -913,12 +1235,16 @@ function initIntroVideoShowcase() {
     videoObserver.observe(card || section);
   }
 
+  renderCarouselControls();
+  syncActiveSlideUI();
   syncAudioUI();
 
   return {
     isModalFullscreen: () => isModalFs,
     isFullscreenActive,
     closeFullscreen,
+    switchVideo,
+    getPlaylist: () => VIDEO_PLAYLIST.slice(),
     pauseInlineFor3D: () => {
       if (!isFullscreenActive() && !video.paused) {
         pauseProgrammatically({ revealOverlay: false });

@@ -392,6 +392,10 @@ body.ambient-ready:not(.video-playing):not(.video-fullscreen-active):not(.page-h
   .nav-active-pill,
   .ios-switch-track::before,
   .video-unmute-pill,
+  .video-carousel-arrow,
+  .video-track-pill,
+  .video-carousel-dot,
+  .intro-video-el,
   .video-fs-modal,
   .video-fs-modal-slot {
     transition: none !important;
