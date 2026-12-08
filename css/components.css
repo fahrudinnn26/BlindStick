@@ -901,9 +901,9 @@ body.video-fs-scroll-lock {
   transform: translate3d(0, -50%, 0) scale(0.95);
 }
 
-/* Redup halus saat video sedang diputar agar tidak mengganggu tontonan, terang kembali saat diarahkan kursor */
+/* Sedikit redup saat video sedang diputar agar tetap jelas namun tidak mengganggu tontonan */
 .video-showcase-card.is-playing .video-carousel-arrow {
-  opacity: 0.46;
+  opacity: 0.78;
 }
 
 .video-stage-frame:hover .video-carousel-arrow,
