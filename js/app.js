@@ -431,7 +431,7 @@ const VIDEO_PLAYLIST = [
     kicker: 'Showcase Produk • 0:57',
     subtitle:
       'Lihat cara Smart Blind Stick mendeteksi halangan, genangan air, dan cahaya gelap sekaligus tersinkron secara langsung dengan dashboard web.',
-    src: './assets/video/smart-blind-stick-intro.mp4',
+    src: './assets/video/smart-blind-stick-intro.mp4?v=20261208b',
     poster: './assets/video/intro-poster.webp',
     ariaLabel: 'Video 1 dari 2: Pengenalan alat dan dashboard Smart Blind Stick',
     playAriaLabel: 'Putar video pengenalan Smart Blind Stick dengan suara',
